@@ -1,12 +1,13 @@
 import useTitle from '../hooks/useTitle'
+import { LAB_INFO } from '../constants/navigation'
 import '../styles/about.scss'
 
 export default function About() {
     useTitle('ETC | DATABASE LAB')
     return (
         <section className="container">
-            <h1>위치</h1>
-            <p>경기도 포천시 호국로 1007(선단동) 대진대학교 이공학관 다동 B9-403호 데이터베이스 및 응용시스템 실습실</p>
+            <h1 id="location">위치</h1>
+            <p>{LAB_INFO.address} {LAB_INFO.room}</p>
             <div className="googlemap">
                 <iframe
                     title="데이터베이스 연구실 위치 지도"
@@ -16,9 +17,9 @@ export default function About() {
                     referrerPolicy="no-referrer-when-downgrade"
                 ></iframe>
             </div>
-            <div className="recruit">
+            <div className="recruit" id="recruit">
                 <h1>랩원 모집</h1>
-                <img className="recruit_image" src="/images/DBLAB_recruitment.jpg" />
+                <img className="recruit_image" src="/images/DBLAB_recruitment.png" alt="데이터베이스 연구실 랩원 모집 포스터" />
             </div>
         </section>
     )

@@ -1,0 +1,23 @@
+// 기존 페이지(home/member/about/layout)에서 쓰던 색·모서리·그림자 값을 한곳에 모아둔 토큰입니다.
+$navy:        #003366;  // about 제목
+$navy-2:      #0a3d62;  // 로고 텍스트
+$title:       #123b66;  // 카드 제목
+$accent:      #1977b9;  // 아이콘 포인트
+$text:        #222;
+$text-sub:    #444;
+$muted:       #666;
+$border:      #eaeaea;
+$bg-soft:     #fafafa;
+$bg-accent:   #eef5fb;
+$danger:      #c0392b;
+$success:     #1e8449;
+
+$radius:      12px;
+$radius-sm:   8px;
+$shadow-sm:   0 2px 10px rgba(0, 0, 0, 0.06);
+$shadow:      0 4px 12px rgba(0, 0, 0, 0.15);
+$shadow-lg:   0 8px 20px rgba(0, 0, 0, 0.25);
+
+$font-weight-bold: 700;   // 제목·라벨 강조 굵기 (Pretendard)
+
+$bp-md: 768px;

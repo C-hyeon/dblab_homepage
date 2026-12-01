@@ -1,20 +1,38 @@
-.nav {
-    border-bottom: 1px solid #eee; 
-    background: #ffffff;
+@use 'tokens' as *;
 
-    &_inner { 
-        max-width: var(--max); 
-        margin: 0 auto; 
-        padding: 12px 24px; 
-        display: flex; 
-        align-items: center; 
-        justify-content: space-between; 
+.nav {
+    // 스크롤해도 화면 위에 고정 (모달 z-index 1000 보다는 아래)
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid #eee;
+    background: #ffffff;
+    transition: box-shadow .2s ease, border-color .2s ease;
+
+    &--scrolled {
+        border-bottom-color: transparent;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
     }
 
-    a { 
-        text-decoration: none; 
-        color: #222; 
-        margin-right: 16px; 
+    &_inner {
+        max-width: var(--max);
+        margin: 0 auto;
+        padding: 12px 24px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    a {
+        text-decoration: none;
+        color: #222;
+        margin-right: 16px;
+        transition: color .2s ease;
+
+        &:hover { color: $navy-2; }
+        &.active { color: $navy-2; font-weight: 600; }
     }
 
     .logo {
@@ -24,30 +42,174 @@
         img { height: 38px; width: auto; display: block; }
 
         .logo_text {
-            font-family: 'PCP-Bold';
+            font-weight: 800;
             font-size: 1.2rem;
+            letter-spacing: 0.02em;
             color: #0a3d62;
         }
     }
+
+    /* ---------- 메뉴 / 드롭다운 ---------- */
+    &_menu {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: 4px;
+    }
+
+    &_item {
+        position: relative;
+
+        // 마우스를 올리거나 키보드로 포커스하면 하위 메뉴 표시
+        &:hover .nav_sub,
+        &:focus-within .nav_sub {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, 0);
+        }
+    }
+
+    &_top { display: inline-block; padding: 8px 0; }
+
+    &_sub {
+        position: absolute;
+        top: 100%;
+        left: calc(50% - 8px);   // 상위 링크의 오른쪽 여백(16px)만큼 보정
+        min-width: 132px;
+        margin: 0;
+        padding: 8px 0;
+        list-style: none;
+        background: #fff;
+        border: 1px solid $border;
+        border-top: 3px solid $navy-2;
+        border-radius: 0 0 $radius-sm $radius-sm;
+        box-shadow: $shadow;
+        opacity: 0;
+        visibility: hidden;
+        transform: translate(-50%, 6px);
+        transition: opacity .18s ease, transform .18s ease, visibility .18s;
+
+        a {
+            display: block;
+            margin: 0;
+            padding: 7px 18px;
+            font-size: 0.9rem;
+            color: $text-sub;
+            white-space: nowrap;
+            text-align: center;
+
+            &:hover { background: $bg-accent; color: $navy-2; }
+        }
+    }
+
+    &_divider {
+        width: 1px;
+        height: 14px;
+        margin-right: 16px;
+        background: #ddd;
+    }
+
+    &_user { font-weight: 600; color: #0a3d62 !important; }
+
+    &_logout {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #888;
+        font: inherit;
+        cursor: pointer;
+
+        &:hover { color: #222; }
+    }
+}
+
+// 터치 화면·좁은 화면에서는 드롭다운 없이 상위 메뉴만 (상위 메뉴가 대표 페이지로 이동)
+@media (max-width: $bp-md), (hover: none) {
+    .nav_sub { display: none; }
 }
 
 .layout {
     display: flex;
     flex-direction: column;
-    min-height: auto;
+    min-height: 100vh;     // 내용이 짧아도 푸터가 화면 아래에 붙도록
 }
 
 .container {
-    flex: 1; 
+    flex: 1;
+    width: 100%;
     max-width: var(--max);
     margin: 0 auto;
     padding: 24px;
 }
 
+/* ---------- 푸터 ---------- */
 .footer {
     border-top: 1px solid #eee;
     background: #fafafa;
-    padding: 24px;
-    text-align: center;
     color: #666;
+    font-size: 0.88rem;
+
+    a { color: inherit; text-decoration: none; }
+    a:hover { color: $navy-2; }
+
+    &_inner {
+        max-width: var(--max);
+        margin: 0 auto;
+        padding: 40px 24px 28px;
+        display: flex;
+        justify-content: space-between;
+        gap: 40px;
+    }
+
+    &_logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+
+        img { height: 36px; width: auto; }
+        span { display: flex; flex-direction: column; line-height: 1.3; }
+        strong { color: $navy-2; font-weight: 800; letter-spacing: 0.02em; }
+        small { color: #888; }
+    }
+
+    &_contact {
+        font-style: normal;
+
+        p {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin: 0 0 6px;
+        }
+        svg { flex-shrink: 0; margin-top: 4px; color: $accent; }
+        a { color: $accent; }
+    }
+
+    &_sitemap {
+        display: grid;
+        grid-template-columns: repeat(4, auto);
+        gap: 12px 40px;
+
+        h4 {
+            margin: 0 0 8px;
+            font-size: 0.92rem;
+            color: $title;
+        }
+
+        ul { margin: 0; padding: 0; list-style: none; }
+        li { margin-bottom: 4px; }
+    }
+
+    &_bottom {
+        border-top: 1px solid #eee;
+        padding: 16px 24px;
+        text-align: center;
+        color: #999;
+    }
+}
+
+@media (max-width: 860px) {
+    .footer_inner { flex-direction: column; gap: 28px; }
+    .footer_sitemap { grid-template-columns: repeat(2, 1fr); }
 }

@@ -1,3 +1,5 @@
+@use 'tokens' as *;
+
 .professor-card {
     display: flex;
     align-items: flex-start;
@@ -25,7 +27,7 @@
     object-fit: cover;
 }
 
-.professor-box h2 { font-family: 'PCP-Bold'; margin: 0; }
+.professor-box h2 { font-weight: 700; margin: 0; }
 
 .professor-info {
     flex: 1;
@@ -38,10 +40,201 @@
 }
 
 .professor-info dt {
-    font-family: 'PCP-Bold';
+    font-weight: 700;
     margin: 0;
     line-height: 1.6;
 }
 
 .professor-info dd { margin: 0; line-height: 1.6; }
 .professor-info ul { margin: 0; padding-left: 18px; }
+
+
+/* ---------- 멤버 카드 (클릭 → 상세 / 본인 수정) ---------- */
+.member-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    &_actions { display: flex; gap: 8px; }
+}
+
+.member-hint {
+    margin: -8px 0 16px;
+    font-size: 0.85rem;
+    color: #888;
+}
+
+.card.member-card {
+    position: relative;
+    cursor: pointer;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+
+    &:hover,
+    &:focus-visible {
+        transform: translateY(-4px);
+        border-color: #d4e3f1;
+        box-shadow: $shadow;
+        outline: none;
+    }
+
+    &--me { border-color: rgba($accent, .45); }
+}
+
+.member-card_me {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: $navy-2;
+    color: #fff;
+    font-size: 0.7rem;
+    letter-spacing: .05em;
+}
+
+.member-card_edit {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid $border;
+    border-radius: 50%;
+    background: #fff;
+    color: $muted;
+    font-size: 0.8rem;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .2s ease, color .2s ease, border-color .2s ease;
+
+    .member-card:hover &,
+    .member-card:focus-within &,
+    .member-card--me & { opacity: 1; }
+
+    &:hover { color: $accent; border-color: $accent; }
+}
+
+.member-card_projects {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: $bg-accent;
+    color: $accent;
+    font-size: 0.78rem;
+}
+
+@media (hover: none) {
+    .member-card_edit { opacity: 1; }
+}
+
+/* ---------- 멤버 상세 모달 ---------- */
+.member-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    &_profile {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+
+        > img {
+            width: 140px;
+            height: 140px;
+            object-fit: cover;
+            border-radius: $radius;
+            border: 1px solid $border;
+            flex-shrink: 0;
+        }
+    }
+
+    &_info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        min-width: 0;
+
+        h3 { margin: 0; font-size: 1.4rem; color: $title; }
+        p { margin: 0; color: $text-sub; font-size: 0.92rem; }
+        strong { font-weight: $font-weight-bold; color: $title; margin-right: 6px; }
+        a { color: $accent; text-decoration: none; word-break: break-all; }
+        a:hover { text-decoration: underline; }
+    }
+
+    &_github { display: inline-flex; align-items: center; gap: 6px; }
+    &_bio { white-space: pre-wrap; padding-top: 4px; }
+
+    &_projects {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+
+        h4 { margin: 0; font-weight: $font-weight-bold; color: $title; }
+        > .ui-link { align-self: flex-end; font-size: 0.9rem; }
+    }
+
+    &_list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &_item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 14px;
+        border: 1px solid $border;
+        border-radius: $radius-sm;
+        color: inherit;
+        text-decoration: none;
+        transition: border-color .2s ease, background .2s ease;
+
+        &:hover {
+            border-color: $accent;
+            background: #f8fbfe;
+            .member-detail_arrow { transform: translateX(3px); color: $accent; }
+        }
+    }
+
+    &_icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: $bg-accent;
+        color: $accent;
+        flex-shrink: 0;
+    }
+
+    &_text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1;
+
+        strong { color: $title; }
+        small { color: #888; }
+    }
+
+    &_arrow { color: #bbb; transition: transform .2s ease, color .2s ease; }
+}
+
+@media (max-width: 560px) {
+    .member-detail_profile { flex-direction: column; align-items: center; text-align: center; }
+    .member-detail_info { align-items: center; }
+}
+
+.member-alumni-title { margin-top: 56px; }

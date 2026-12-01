@@ -1,7 +1,93 @@
 # 데이터베이스 연구실 홈페이지
 
-1. 연구실 소개
+| 메뉴 | 하위 메뉴 |
+| --- | --- |
+| 소개 | 연구실 소개 · 연구 분야 · 오시는 길 |
+| 구성원 | 지도교수 · 멤버 · 졸업생 (멤버 클릭 → 참여 프로젝트 → 프로젝트 게시판) |
+| 프로젝트 | 전체 · 진행 중 · 완료 (분류·검색·멤버별 필터) |
+| 커뮤니티 | 공지사항 (관리자 작성) · 랩원 모집 |
 
-2. 연구실 멤버
+- 메인: 메인 비주얼 → 연구 분야 → 최근 소식(공지 + 최근 프로젝트) → 프로젝트 분야 → 랩원 모집 배너
+- 회원 관리: 회원가입 / 로그인 / 로그아웃 / 프로필 / 회원정보 수정 / 탈퇴
+- 관리자 페이지: 회원 권한, 멤버 추가·수정·계정 연결
 
-3. 연구실 위치
+## 구성
+
+| 구분 | 기술 | 위치 |
+| --- | --- | --- |
+| 클라이언트 | React 19 + Vite, react-router, framer-motion, SCSS | `src/` |
+| 서버 | Node.js + Express 5 (JWT httpOnly 쿠키 인증) | `server/` |
+| 데이터베이스 | MySQL 8 | `server/db/schema.sql` |
+
+개발 중에는 Vite(3000)가 `/api`, `/uploads` 요청을 Express(4000)로 프록시합니다.
+
+## 처음 실행하기
+
+```bash
+# 1) 의존성 설치
+npm install
+npm run server:install
+
+# 2) 서버 환경 변수 설정
+#    server/.env.example 을 server/.env 로 복사한 뒤 DB_PASSWORD, JWT_SECRET, ADMIN_* 값을 수정
+cp server/.env.example server/.env
+
+# 3) DB 생성 + 테이블 + 최초 관리자 계정 + 멤버 초기 데이터(src/data/members.json)
+npm run db:init
+
+# 4) 클라이언트 + 서버 동시 실행
+npm run dev:all
+```
+
+- 관리자 계정: `.env` 의 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 로 로그인 후 비밀번호를 변경하세요.
+- `npm run db:init` 은 여러 번 실행해도 기존 데이터를 지우지 않습니다.
+
+## 권한
+
+| 기능 | 비회원 | 사용자(user) | 관리자(admin) |
+| --- | :---: | :---: | :---: |
+| 멤버·프로젝트 보기 | ✔ | ✔ | ✔ |
+| 자기 멤버 정보 수정 (사진, 소개, 관심 분야, GitHub) | | ✔ | ✔ |
+| 프로젝트 등록 | | ✔ | ✔ |
+| 프로젝트 수정 | | 작성자·참여 멤버 | 전체 |
+| 프로젝트 삭제 | | 작성자 | 전체 |
+| 멤버 추가·삭제, 직책·공개 여부 변경, 계정 연결 | | | ✔ |
+| 회원 권한 변경·삭제 | | | ✔ |
+| 공지사항 작성·수정·삭제 | | | ✔ |
+
+회원가입 시 이메일이 기존 멤버의 이메일과 같으면 해당 멤버 프로필과 자동으로 연결됩니다.
+그 외에는 관리자 페이지 → 멤버 관리에서 계정을 연결할 수 있습니다.
+
+## DB 구조
+
+- `users` — 로그인 계정 (`role`: `user` | `admin`)
+- `members` — 멤버 페이지 프로필 (`user_id` 로 계정과 1:1 연결)
+- `projects` — 프로젝트 게시글 (`category`: web, game, ai, database, etc)
+- `project_members` — 프로젝트 ↔ 참여 멤버 (N:M)
+- `notices` — 공지사항 (`is_pinned` 상단 고정)
+
+## API 요약
+
+| Method | Path | 설명 |
+| --- | --- | --- |
+| POST | `/api/auth/signup` · `/login` · `/logout` | 회원가입 / 로그인 / 로그아웃 |
+| GET | `/api/auth/me` | 현재 로그인 사용자 |
+| GET | `/api/users/me/profile` | 프로필 (계정 + 멤버 + 내 프로젝트) |
+| PATCH | `/api/users/me` · `/api/users/me/password` | 회원정보 / 비밀번호 수정 |
+| DELETE | `/api/users/me` | 회원 탈퇴 |
+| GET | `/api/members` · `/api/members/:id` | 멤버 목록 / 상세(+참여 프로젝트) |
+| PATCH | `/api/members/:id` | 멤버 정보 수정 (본인·관리자) |
+| POST · DELETE | `/api/members` · `/api/members/:id` | 멤버 추가 / 삭제 (관리자) |
+| GET | `/api/projects?category=&status=&q=&member=&page=` | 프로젝트 목록 (`status`: ongoing / completed) |
+| GET · POST · PUT · DELETE | `/api/projects/:id` | 프로젝트 상세 / 등록 / 수정 / 삭제 |
+| GET | `/api/notices?q=&page=` · `/api/notices/:id` | 공지 목록 / 상세(+이전·다음 글) |
+| POST · PUT · DELETE | `/api/notices` · `/api/notices/:id` | 공지 작성 / 수정 / 삭제 (관리자) |
+| POST | `/api/uploads` | 이미지 업로드 (5MB, jpg·png·gif·webp) |
+| GET · PATCH · DELETE | `/api/admin/users…` | 회원 목록 / 권한 변경 / 삭제 (관리자) |
+
+## 배포
+
+```bash
+npm run build                      # dist/ 생성
+NODE_ENV=production npm start      # Express 가 API 와 dist 를 함께 서빙
+```

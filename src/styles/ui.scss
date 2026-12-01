@@ -1,0 +1,402 @@
+// 새 기능(회원/프로젝트/관리자)에서 공통으로 쓰는 UI 요소.
+// 기존 클래스(.card, .cards, .container 등)와 겹치지 않도록 모두 ui- 접두사를 사용합니다.
+@use 'tokens' as *;
+
+/* ---------- 버튼 ---------- */
+.ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border: 1px solid $navy-2;
+    border-radius: $radius-sm;
+    background: $navy-2;
+    color: #fff;
+    font: inherit;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
+
+    &:hover:not(:disabled) { background: $title; border-color: $title; box-shadow: $shadow-sm; }
+    &:focus-visible { outline: 2px solid $accent; outline-offset: 2px; }
+    &:disabled { opacity: .55; cursor: not-allowed; }
+
+    svg { font-size: .85em; }
+
+    &--ghost {
+        background: #fff;
+        color: $navy-2;
+        border-color: #cfd8e3;
+        &:hover:not(:disabled) { background: $bg-accent; border-color: $accent; color: $navy-2; }
+    }
+
+    &--text {
+        background: none;
+        border-color: transparent;
+        color: $muted;
+        &:hover:not(:disabled) { background: none; border-color: transparent; color: $danger; box-shadow: none; }
+    }
+
+    &--danger {
+        background: #fff;
+        color: $danger;
+        border-color: rgba($danger, .4);
+        &:hover:not(:disabled) { background: $danger; border-color: $danger; color: #fff; }
+    }
+
+    &--sm { padding: 6px 12px; font-size: 0.85rem; }
+    &--block { width: 100%; padding-block: 12px; }
+}
+
+.ui-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid $border;
+    border-radius: $radius-sm;
+    background: #fff;
+    color: $muted;
+    cursor: pointer;
+    transition: color .2s ease, border-color .2s ease;
+
+    &:hover { color: $accent; border-color: $accent; }
+    &--danger:hover { color: $danger; border-color: $danger; }
+}
+
+.ui-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: $accent;
+    text-decoration: none;
+    &:hover { text-decoration: underline; }
+}
+
+/* ---------- 폼 ---------- */
+.ui-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    h2 { margin: 0; font-size: 1.15rem; color: $title; }
+
+    &_row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        &--wide { grid-template-columns: 2fr 1fr; }
+    }
+
+    &_actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 4px;
+    }
+}
+
+.ui-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    &--check {
+        flex-direction: row;
+        align-items: center;
+        align-self: end;
+        gap: 8px;
+        padding-bottom: 10px;
+        cursor: pointer;
+    }
+}
+
+.ui-label {
+    font-weight: $font-weight-bold;
+    font-size: 0.9rem;
+    color: $title;
+    padding: 0;
+}
+
+.ui-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d5dbe2;
+    border-radius: $radius-sm;
+    background: #fff;
+    font: inherit;
+    font-size: 0.95rem;
+    color: $text;
+    transition: border-color .2s ease, box-shadow .2s ease;
+
+    &:focus { outline: none; border-color: $accent; box-shadow: 0 0 0 3px rgba($accent, .15); }
+    &:disabled { background: $bg-soft; color: $muted; }
+
+    &--sm { padding: 6px 8px; font-size: 0.85rem; width: auto; }
+}
+
+textarea.ui-input { resize: vertical; line-height: 1.6; }
+
+.ui-readonly { margin: 0; padding: 10px 0; }
+
+.ui-hint {
+    font-size: 0.8rem;
+    color: #888;
+    &--right { text-align: right; }
+}
+
+.ui-error,
+.ui-success {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: $radius-sm;
+    font-size: 0.9rem;
+}
+.ui-error   { color: $danger;  background: rgba($danger, .07); }
+.ui-success { color: $success; background: rgba($success, .08); }
+
+/* 이미지 업로드 */
+.ui-image {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    &_preview {
+        flex-shrink: 0;
+        object-fit: cover;
+        border: 1px solid $border;
+        background: $bg-soft;
+
+        &--round  { width: 88px; height: 88px; border-radius: 50%; }
+        &--square { width: 88px; height: 88px; border-radius: $radius-sm; }
+        &--wide   { width: 176px; height: 99px; border-radius: $radius-sm; }
+        &--empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #aaa;
+            font-size: 0.85rem;
+        }
+    }
+
+    &_actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+
+        .ui-hint { flex-basis: 100%; }
+    }
+}
+
+/* ---------- 패널 / 배지 / 칩 ---------- */
+.ui-panel {
+    background: #fff;
+    border: 1px solid $border;
+    border-radius: $radius;
+    padding: 24px;
+    box-shadow: $shadow-sm;
+
+    &_header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+
+        h2 { margin: 0; font-size: 1.15rem; color: $title; }
+    }
+
+    &--danger { border-color: rgba($danger, .25); }
+}
+
+.ui-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: $bg-accent;
+    color: $navy-2;
+    font-size: 0.75rem;
+    font-family: inherit;
+    font-weight: 600;
+    line-height: 1.6;
+    vertical-align: middle;
+    text-decoration: none;
+
+    &--admin { background: $navy-2; color: #fff; }
+}
+
+.ui-count {
+    display: inline-block;
+    min-width: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: $bg-accent;
+    color: $accent;
+    font-size: 0.8rem;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.ui-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 1px solid #d5dbe2;
+    border-radius: 999px;
+    background: #fff;
+    color: $text-sub;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all .2s ease;
+
+    &:hover { border-color: $accent; color: $accent; }
+
+    &--active,
+    &--active:hover {
+        background: $navy-2;
+        border-color: $navy-2;
+        color: #fff;
+    }
+
+    button {
+        display: inline-flex;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+        opacity: .8;
+        &:hover { opacity: 1; }
+    }
+}
+
+.ui-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: #f1f4f7;
+        color: $text-sub;
+        font-size: 0.78rem;
+    }
+}
+
+/* ---------- 페이지 번호 ---------- */
+.ui-pagination {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 32px;
+
+    button {
+        min-width: 38px;
+        padding: 6px 10px;
+        border: 1px solid $border;
+        border-radius: $radius-sm;
+        background: #fff;
+        color: $text-sub;
+        font: inherit;
+        font-size: 0.9rem;
+        cursor: pointer;
+
+        &:hover:not(:disabled) { border-color: $accent; color: $accent; }
+        &:disabled { opacity: .4; cursor: not-allowed; }
+        &.is-active { background: $navy-2; border-color: $navy-2; color: #fff; }
+    }
+}
+
+/* ---------- 상태 표시 ---------- */
+.ui-status {
+    padding: 48px 0;
+    text-align: center;
+    color: $muted;
+    &--error { color: $danger; }
+}
+
+.ui-empty {
+    margin: 0;
+    padding: 24px;
+    border-radius: $radius-sm;
+    background: $bg-soft;
+    color: #888;
+    text-align: center;
+    font-size: 0.92rem;
+}
+
+.ui-notfound {
+    padding: 80px 0;
+    text-align: center;
+    h1 { color: $navy; }
+    p { color: $muted; margin-bottom: 24px; }
+}
+
+/* ---------- 모달 ---------- */
+.ui-modal_backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 6vh 16px;
+    background: rgba(10, 25, 41, 0.45);
+    overflow-y: auto;
+}
+
+.ui-modal {
+    width: min(560px, 100%);
+    background: #fff;
+    border-radius: $radius;
+    box-shadow: $shadow-lg;
+
+    &--wide { width: min(760px, 100%); }
+
+    &_header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 24px;
+        border-bottom: 1px solid $border;
+
+        h2 { margin: 0; font-size: 1.2rem; color: $title; }
+    }
+
+    &_close {
+        display: inline-flex;
+        padding: 6px;
+        border: 0;
+        border-radius: 6px;
+        background: none;
+        color: $muted;
+        cursor: pointer;
+        &:hover { background: #f1f4f7; color: $text; }
+    }
+
+    &_body { padding: 24px; }
+}
+
+@media (max-width: 640px) {
+    .ui-form_row,
+    .ui-form_row--wide { grid-template-columns: 1fr; }
+    .ui-panel { padding: 18px; }
+    .ui-modal_body { padding: 18px; }
+}

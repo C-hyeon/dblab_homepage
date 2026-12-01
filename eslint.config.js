@@ -26,4 +26,9 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  {
+    // Express 서버는 Node 환경
+    files: ['server/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
 ])

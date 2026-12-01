@@ -1,0 +1,109 @@
+@use 'tokens' as *;
+
+.profile {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    > h1 { margin: 0; }
+
+    &--narrow {
+        max-width: 720px;
+        margin: 0 auto;
+    }
+
+    &_heading {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        h1 { margin: 0; }
+    }
+
+    &_grid {
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 24px;
+    }
+
+    &_dl {
+        display: grid;
+        grid-template-columns: 80px 1fr;
+        row-gap: 10px;
+        margin: 0;
+
+        dt { font-weight: $font-weight-bold; color: $title; }
+        dd { margin: 0; color: $text-sub; word-break: break-all; }
+    }
+
+    &_admin-link { margin-left: 10px; font-size: 0.85rem; }
+
+    &_member {
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+
+        img {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid $border;
+            flex-shrink: 0;
+        }
+
+        h3 { margin: 0 0 6px; color: $title; }
+        p { margin: 4px 0; color: $text-sub; font-size: 0.92rem; }
+        strong { font-weight: $font-weight-bold; color: $title; margin-right: 6px; }
+    }
+
+    &_bio { white-space: pre-wrap; }
+
+    &_projects {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 1px solid $border;
+            border-radius: $radius-sm;
+            color: inherit;
+            text-decoration: none;
+            transition: border-color .2s ease, box-shadow .2s ease;
+
+            &:hover { border-color: $accent; box-shadow: $shadow-sm; }
+        }
+    }
+
+    &_projects-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: $bg-accent;
+        color: $accent;
+        flex-shrink: 0;
+    }
+
+    &_projects-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+
+        strong { color: $title; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        small { color: #888; }
+    }
+}
+
+@media (max-width: $bp-md) {
+    .profile_grid { grid-template-columns: 1fr; }
+}

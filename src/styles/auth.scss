@@ -1,0 +1,46 @@
+@use 'tokens' as *;
+
+.auth {
+    display: flex;
+    justify-content: center;
+    padding: 32px 0 64px;
+
+    &_card {
+        width: min(420px, 100%);
+        padding: 36px 32px;
+        background: #fff;
+        border: 1px solid $border;
+        border-radius: $radius;
+        box-shadow: $shadow;
+    }
+
+    &_logo {
+        height: 52px;
+        width: auto;
+        margin: 0 auto 8px;
+    }
+
+    &_title {
+        margin: 0;
+        text-align: center;
+        color: $navy-2;
+        font-size: 1.6rem;
+    }
+
+    &_desc {
+        margin: 6px 0 24px;
+        text-align: center;
+        color: $muted;
+        font-size: 0.9rem;
+    }
+
+    &_switch {
+        margin: 20px 0 0;
+        text-align: center;
+        font-size: 0.9rem;
+        color: $muted;
+
+        a { color: $accent; text-decoration: none; font-weight: 600; }
+        a:hover { text-decoration: underline; }
+    }
+}

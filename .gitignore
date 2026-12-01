@@ -25,4 +25,8 @@ public
 *.sw?
 
 src/data/*
-src/fonts/*
+
+# server
+server/.env
+server/uploads/*
+!server/uploads/.gitkeep

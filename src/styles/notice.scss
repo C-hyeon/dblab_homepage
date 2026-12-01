@@ -1,0 +1,202 @@
+@use 'tokens' as *;
+
+.notice {
+    > h1 { margin-top: 0; }
+
+    &--narrow { max-width: 860px; margin: 0 auto; }
+
+    &_heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+
+        h1 { margin: 0; }
+    }
+
+    &_desc { margin: 6px 0 24px; color: $muted; }
+
+    &_toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    &_total {
+        margin: 0;
+        font-size: 0.9rem;
+        color: $muted;
+        strong { color: $accent; }
+    }
+
+    &_search {
+        display: flex;
+        gap: 6px;
+        width: min(300px, 100%);
+        .ui-btn { padding-inline: 14px; }
+    }
+
+    /* ---------- 목록 표 ---------- */
+    &_table {
+        width: 100%;
+        border-collapse: collapse;
+        border-top: 2px solid $navy-2;
+        table-layout: fixed;
+        font-size: 0.93rem;
+
+        th, td {
+            padding: 14px 10px;
+            border-bottom: 1px solid $border;
+            text-align: center;
+        }
+
+        th {
+            background: $bg-soft;
+            color: $title;
+            font-weight: 600;
+        }
+
+        tbody tr { transition: background .15s ease; }
+        tbody tr:hover { background: #f8fbfe; }
+        tr.is-pinned { background: #f6f9fc; }
+    }
+
+    &_col-no { width: 80px; }
+    &_col-author { width: 110px; }
+    &_col-date { width: 120px; }
+    &_col-views { width: 70px; }
+
+    &_no { color: #999; }
+    &_meta { color: #888; }
+
+    td.notice_title-cell {
+        text-align: left;
+
+        a {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: $text;
+            text-decoration: none;
+
+            &:hover { color: $accent; text-decoration: underline; }
+        }
+    }
+
+    tr.is-pinned td.notice_title-cell a { font-weight: 600; color: $navy-2; }
+
+    &_mobile-meta { display: none; }
+
+    &_badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 1px 8px;
+        margin-right: 8px;
+        border-radius: 999px;
+        background: $danger;
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 600;
+        vertical-align: middle;
+    }
+
+    td.notice_empty { padding: 56px 0; color: #999; }
+
+    /* ---------- 상세 ---------- */
+    &_crumb {
+        margin: 0 0 8px;
+        font-size: 0.88rem;
+        a { color: $accent; text-decoration: none; }
+    }
+
+    &_view-head {
+        padding: 20px 4px;
+        border-top: 2px solid $navy-2;
+        border-bottom: 1px solid $border;
+
+        h1 { margin: 0 0 10px; font-size: 1.6rem; color: $navy; }
+    }
+
+    &_view-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        margin: 0;
+        font-size: 0.88rem;
+        color: #888;
+
+        span { display: inline-flex; align-items: center; gap: 4px; }
+    }
+
+    &_content {
+        min-height: 220px;
+        padding: 32px 4px 40px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        line-height: 1.85;
+        color: $text;
+    }
+
+    &_pager {
+        border-top: 1px solid $border;
+
+        > div {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 14px 4px;
+            border-bottom: 1px solid $border;
+            font-size: 0.92rem;
+        }
+
+        a {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: $text;
+            text-decoration: none;
+            &:hover { color: $accent; }
+        }
+    }
+
+    &_pager-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: 72px;
+        flex-shrink: 0;
+        color: $title;
+        font-weight: 600;
+        svg { font-size: 0.75em; }
+    }
+
+    &_pager-none { color: #aaa; }
+
+    &_actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 24px;
+    }
+
+    &_textarea { min-height: 320px; }
+}
+
+@media (max-width: 640px) {
+    .notice_toolbar { flex-direction: column; align-items: stretch; }
+    .notice_search { width: 100%; }
+
+    // 모바일: 번호·제목만 남기고 작성일/조회수는 제목 아래 한 줄로
+    .notice_table {
+        col.notice_col-author, col.notice_col-date, col.notice_col-views { width: 0; }
+        th:nth-child(n+3), td.notice_meta { display: none; }
+        .notice_col-no { width: 64px; }
+    }
+    .notice_mobile-meta { display: block; margin-top: 2px; font-size: 0.78rem; color: #999; }
+}
