@@ -1,0 +1,189 @@
+import { Router } from 'express'
+import { pool, withTransaction } from '../config/db.js'
+import { isAdmin, requireAuth } from '../middleware/auth.js'
+import { badRequest, forbidden, notFound } from '../utils/httpError.js'
+import * as v from '../utils/validate.js'
+
+const router = Router()
+
+export const CATEGORIES = ['web', 'game', 'ai', 'database', 'etc']
+
+const LIST_COLS = `
+    p.id, p.title, p.summary, p.category, p.thumbnail, p.tech_stack AS techStack,
+    p.start_date AS startDate, p.end_date AS endDate, p.view_count AS viewCount,
+    p.created_at AS createdAt`
+
+/** 여러 프로젝트의 참여 멤버를 한 번에 조회해 { projectId: [member...] } 로 묶습니다. */
+async function membersByProject(projectIds, db = pool) {
+    if (!projectIds.length) return {}
+    const [rows] = await db.query(
+        `SELECT pm.project_id AS projectId, m.id, m.name, m.position, m.photo
+           FROM project_members pm
+           JOIN members m ON m.id = pm.member_id
+          WHERE pm.project_id IN (?)
+          ORDER BY m.sort_order, m.id`,
+        [projectIds],
+    )
+    const map = {}
+    for (const { projectId, ...m } of rows) (map[projectId] ??= []).push(m)
+    return map
+}
+
+/** 수정 권한: 관리자, 작성자, 참여 멤버로 등록된 본인 */
+function permissions(user, project, memberIds) {
+    if (!user) return { canEdit: false, canDelete: false }
+    const admin = isAdmin(user)
+    const author = project.authorId === user.id
+    const participant = Boolean(user.memberId) && memberIds.includes(user.memberId)
+    return { canEdit: admin || author || participant, canDelete: admin || author }
+}
+
+async function loadProject(projectId) {
+    const [rows] = await pool.query(
+        `SELECT p.id, p.title, p.summary, p.content, p.category, p.tech_stack AS techStack,
+                p.github_url AS githubUrl, p.demo_url AS demoUrl, p.thumbnail,
+                p.start_date AS startDate, p.end_date AS endDate, p.view_count AS viewCount,
+                p.author_id AS authorId, u.name AS authorName,
+                p.created_at AS createdAt, p.updated_at AS updatedAt
+           FROM projects p
+           LEFT JOIN users u ON u.id = p.author_id
+          WHERE p.id = ?`,
+        [projectId],
+    )
+    if (!rows[0]) throw notFound('프로젝트를 찾을 수 없습니다.')
+    const members = (await membersByProject([projectId]))[projectId] ?? []
+    return { ...rows[0], members }
+}
+
+async function parseProjectBody(body = {}) {
+    const fields = {
+        title: v.requiredString(body.title, '제목', { max: 200 }),
+        category: v.oneOf(body.category, CATEGORIES, '분류'),
+        summary: v.optionalString(body.summary, '한 줄 소개', { max: 300 }),
+        content: v.optionalString(body.content, '내용', { max: 100_000 }),
+        tech_stack: v.optionalString(body.techStack, '기술 스택', { max: 300 }),
+        github_url: v.httpUrl(body.githubUrl, 'GitHub 주소'),
+        demo_url: v.httpUrl(body.demoUrl, '데모 주소'),
+        thumbnail: v.imagePath(body.thumbnail, '대표 이미지'),
+        start_date: v.date(body.startDate, '시작일'),
+        end_date: v.date(body.endDate, '종료일'),
+    }
+    if (fields.start_date && fields.end_date && fields.start_date > fields.end_date) {
+        throw badRequest('종료일은 시작일 이후여야 합니다.')
+    }
+
+    const rawIds = Array.isArray(body.memberIds) ? body.memberIds : []
+    const memberIds = [...new Set(rawIds.map((id) => v.id(id, '멤버 ID')))]
+    if (memberIds.length) {
+        const [rows] = await pool.query('SELECT id FROM members WHERE id IN (?)', [memberIds])
+        if (rows.length !== memberIds.length) throw badRequest('존재하지 않는 멤버가 포함되어 있습니다.')
+    }
+    return { fields, memberIds }
+}
+
+async function replaceMembers(conn, projectId, memberIds) {
+    await conn.query('DELETE FROM project_members WHERE project_id = ?', [projectId])
+    if (memberIds.length) {
+        await conn.query('INSERT INTO project_members (project_id, member_id) VALUES ?', [
+            memberIds.map((mid) => [projectId, mid]),
+        ])
+    }
+}
+
+/**
+ * 프로젝트 목록
+ * ?category=web&status=ongoing|completed&q=검색어&member=3&page=1&limit=9
+ */
+router.get('/', async (req, res) => {
+    const where = []
+    const params = []
+
+    if (req.query.category) {
+        where.push('p.category = ?')
+        params.push(v.oneOf(req.query.category, CATEGORIES, '분류'))
+    }
+    // 진행 중: 종료일이 없거나 아직 지나지 않음 / 완료: 종료일이 지남
+    if (req.query.status) {
+        const status = v.oneOf(req.query.status, ['ongoing', 'completed'], '진행 상태')
+        where.push(status === 'ongoing'
+            ? '(p.end_date IS NULL OR p.end_date >= CURDATE())'
+            : 'p.end_date < CURDATE()')
+    }
+    if (req.query.member) {
+        where.push('EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = p.id AND pm.member_id = ?)')
+        params.push(v.id(req.query.member, '멤버 ID'))
+    }
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : ''
+    if (q) {
+        const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`
+        where.push('(p.title LIKE ? OR p.summary LIKE ? OR p.tech_stack LIKE ?)')
+        params.push(like, like, like)
+    }
+
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 9, 1), 30)
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1)
+
+    const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM projects p ${whereSql}`, params)
+    const [items] = await pool.query(
+        `SELECT ${LIST_COLS} FROM projects p ${whereSql}
+          ORDER BY COALESCE(p.start_date, DATE(p.created_at)) DESC, p.id DESC
+          LIMIT ? OFFSET ?`,
+        [...params, limit, (page - 1) * limit],
+    )
+
+    const memberMap = await membersByProject(items.map((p) => p.id))
+    res.json({
+        items: items.map((p) => ({ ...p, members: memberMap[p.id] ?? [] })),
+        total,
+        page,
+        totalPages: Math.max(Math.ceil(total / limit), 1),
+    })
+})
+
+router.get('/:id', async (req, res) => {
+    const id = v.id(req.params.id)
+    if (req.query.view === '1') {
+        await pool.query('UPDATE projects SET view_count = view_count + 1 WHERE id = ?', [id])
+    }
+    const project = await loadProject(id)
+    const perms = permissions(req.user, project, project.members.map((m) => m.id))
+    res.json({ project: { ...project, ...perms } })
+})
+
+/** 프로젝트 등록: 로그인한 회원. 본인 멤버 프로필이 있으면 참여 멤버에 자동 포함됩니다. */
+router.post('/', requireAuth, async (req, res) => {
+    const { fields, memberIds } = await parseProjectBody(req.body)
+    if (req.user.memberId && !memberIds.includes(req.user.memberId)) memberIds.unshift(req.user.memberId)
+
+    const projectId = await withTransaction(async (conn) => {
+        const [result] = await conn.query('INSERT INTO projects SET ?', [{ ...fields, author_id: req.user.id }])
+        await replaceMembers(conn, result.insertId, memberIds)
+        return result.insertId
+    })
+    res.status(201).json({ project: await loadProject(projectId) })
+})
+
+router.put('/:id', requireAuth, async (req, res) => {
+    const existing = await loadProject(v.id(req.params.id))
+    const { canEdit } = permissions(req.user, existing, existing.members.map((m) => m.id))
+    if (!canEdit) throw forbidden('이 프로젝트를 수정할 권한이 없습니다.')
+
+    const { fields, memberIds } = await parseProjectBody(req.body)
+    await withTransaction(async (conn) => {
+        await conn.query('UPDATE projects SET ? WHERE id = ?', [fields, existing.id])
+        await replaceMembers(conn, existing.id, memberIds)
+    })
+    res.json({ project: await loadProject(existing.id) })
+})
+
+router.delete('/:id', requireAuth, async (req, res) => {
+    const existing = await loadProject(v.id(req.params.id))
+    const { canDelete } = permissions(req.user, existing, existing.members.map((m) => m.id))
+    if (!canDelete) throw forbidden('작성자 또는 관리자만 삭제할 수 있습니다.')
+
+    await pool.query('DELETE FROM projects WHERE id = ?', [existing.id])
+    res.json({ ok: true })
+})
+
+export default router
