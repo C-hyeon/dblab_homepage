@@ -51,11 +51,12 @@ export function httpUrl(value, label) {
     throw badRequest(`${label}은(는) http:// 또는 https:// 로 시작하는 주소여야 합니다.`)
 }
 
-/** 이미지 경로: 서버 업로드(/uploads/..), 정적 이미지(/images/..) 또는 http(s) 주소만 허용합니다. */
+/** 이미지 경로: DB 이미지(/api/images/:id), 정적 이미지(/images/..) 또는 http(s) 주소만 허용합니다. */
 export function imagePath(value, label = '이미지') {
     const v = optionalString(value, label, { max: 500 })
     if (v === null) return null
-    if (/^\/(uploads|images)\/[\w\-./]+$/.test(v) && !v.includes('..')) return v
+    if (/^\/api\/images\/\d+$/.test(v)) return v
+    if (/^\/images\/[\w\-./]+$/.test(v) && !v.includes('..')) return v
     return httpUrl(v, label)
 }
 

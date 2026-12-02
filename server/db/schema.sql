@@ -1,17 +1,41 @@
 -- Database Lab 홈페이지 스키마 (MySQL 8.0)
 -- npm run db:init 으로 실행하거나, 직접 실행 시 먼저 데이터베이스를 선택하세요.
 
--- 회원 계정 (로그인 단위). role 로 사용자/관리자 권한을 구분합니다.
+-- 회원 계정 (로그인 단위). role 로 권한을 구분합니다.
+--   admin   : 모든 정보 생성·수정·삭제 (마스터 관리자)
+--   member  : 랩원·졸업생. 본인 멤버 정보·프로젝트·게시글만 생성·수정·삭제
+--   visitor : 방문자(회원가입 기본값). 읽기만 가능 — 비로그인과 동일
+-- must_change_password : 기본 비밀번호로 만든 계정. 비밀번호를 바꾸기 전에는 쓰기 요청이 막힙니다.
 CREATE TABLE IF NOT EXISTS users (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
     email         VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     name          VARCHAR(50)  NOT NULL,
-    role          ENUM('user', 'admin') NOT NULL DEFAULT 'user',
+    role          ENUM('visitor', 'member', 'admin') NOT NULL DEFAULT 'visitor',
+    must_change_password TINYINT(1) NOT NULL DEFAULT 0,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 업로드 이미지 (프로필 사진·프로젝트 대표 이미지).
+-- 업로드 시 서버에서 크기를 줄여 webp 로 변환한 뒤 BLOB 으로 저장하고, GET /api/images/:id 로 제공합니다.
+-- members.photo / projects.thumbnail 에는 '/api/images/:id' 주소가 저장됩니다.
+-- (기본 프로필 이미지 등 고정 이미지는 public/images 에 그대로 둡니다)
+CREATE TABLE IF NOT EXISTS images (
+    id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    uploader_id INT UNSIGNED NULL,
+    purpose     ENUM('profile', 'thumbnail') NOT NULL,
+    mime        VARCHAR(30)  NOT NULL,
+    width       SMALLINT UNSIGNED NOT NULL,
+    height      SMALLINT UNSIGNED NOT NULL,
+    size        INT UNSIGNED NOT NULL,
+    data        MEDIUMBLOB   NOT NULL,
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_images_created (created_at),
+    CONSTRAINT fk_images_uploader FOREIGN KEY (uploader_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 멤버 페이지에 노출되는 연구실 멤버 프로필.

@@ -1,5 +1,6 @@
 import multer from 'multer'
 import { HttpError } from '../utils/httpError.js'
+import { MAX_UPLOAD_MB } from './upload.js'
 
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
@@ -7,7 +8,7 @@ export function errorHandler(err, req, res, next) {
         return res.status(err.status).json({ message: err.message })
     }
     if (err instanceof multer.MulterError) {
-        const message = err.code === 'LIMIT_FILE_SIZE' ? '파일은 5MB 이하만 업로드할 수 있습니다.' : '파일 업로드에 실패했습니다.'
+        const message = err.code === 'LIMIT_FILE_SIZE' ? `파일은 ${MAX_UPLOAD_MB}MB 이하만 업로드할 수 있습니다.` : '파일 업로드에 실패했습니다.'
         return res.status(400).json({ message })
     }
     if (err?.type === 'entity.parse.failed') {

@@ -27,12 +27,38 @@ async function main() {
         )
         await db.query(`USE \`${database}\``)
         await db.query(await fs.readFile(SCHEMA_FILE, 'utf8'))
+        await migrate(db, database)
         console.log(`✔ 스키마 적용 완료 (${database})`)
 
         await createAdmin(db)
         await seedMembers(db)
     } finally {
         await db.end()
+    }
+}
+
+/** 이미 만들어진 DB 를 최신 스키마로 맞춥니다. (CREATE TABLE IF NOT EXISTS 로는 바뀌지 않는 부분) */
+async function migrate(db, database) {
+    const column = async (table, name) => {
+        const [rows] = await db.query(
+            'SELECT COLUMN_TYPE AS type FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+            [database, table, name],
+        )
+        return rows[0]?.type ?? null
+    }
+
+    // 권한 2단계(user/admin) → 3단계(visitor/member/admin). 기존 user 는 visitor 로 옮깁니다.
+    const roleType = await column('users', 'role')
+    if (roleType && roleType.includes("'user'")) {
+        await db.query("ALTER TABLE users MODIFY role ENUM('user', 'visitor', 'member', 'admin') NOT NULL DEFAULT 'visitor'")
+        const [r] = await db.query("UPDATE users SET role = 'visitor' WHERE role = 'user'")
+        await db.query("ALTER TABLE users MODIFY role ENUM('visitor', 'member', 'admin') NOT NULL DEFAULT 'visitor'")
+        console.log(`✔ 권한 3단계로 변경 (user → visitor ${r.affectedRows}명)`)
+    }
+
+    if (!(await column('users', 'must_change_password'))) {
+        await db.query('ALTER TABLE users ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0 AFTER role')
+        console.log('✔ users.must_change_password 컬럼 추가')
     }
 }
 

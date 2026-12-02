@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { pool } from '../config/db.js'
-import { isAdmin, requireAdmin, requireAuth } from '../middleware/auth.js'
+import { isAdmin, isMember, requireAdmin, requireMember } from '../middleware/auth.js'
+import { releaseImage } from '../services/images.js'
 import { fetchMember, MEMBER_COLS, PROJECT_SUMMARY_COLS, toMember } from '../services/members.js'
 import { conflict, forbidden, notFound } from '../utils/httpError.js'
 import * as v from '../utils/validate.js'
@@ -9,7 +10,7 @@ const router = Router()
 
 /**
  * 요청 본문에서 수정 가능한 컬럼만 골라 검증합니다.
- * - 본인: 이름, 이메일, 사진, 소개, 관심 분야, GitHub
+ * - 본인(랩원 권한 + 연결된 멤버): 이름, 이메일, 사진, 소개, 관심 분야, GitHub
  * - 관리자: 위 항목 + 직책, 정렬 순서, 공개 여부, 연결 계정
  */
 async function pickMemberFields(body = {}, { admin }) {
@@ -74,19 +75,23 @@ router.get('/:id', async (req, res) => {
     res.json({ member, projects })
 })
 
-/** 멤버 정보 수정: 본인(연결된 회원) 또는 관리자 */
-router.patch('/:id', requireAuth, async (req, res) => {
+/** 멤버 정보 수정: 관리자 또는 본인(랩원 권한 + 연결된 멤버). 방문자는 연결돼 있어도 수정 불가 */
+router.patch('/:id', requireMember, async (req, res) => {
     const member = await fetchMember(v.id(req.params.id))
     if (!member) throw notFound('멤버를 찾을 수 없습니다.')
 
     const admin = isAdmin(req.user)
-    if (!admin && member.userId !== req.user.id) throw forbidden('본인의 멤버 정보만 수정할 수 있습니다.')
+    if (!admin && !(isMember(req.user) && member.userId === req.user.id)) {
+        throw forbidden('본인의 멤버 정보만 수정할 수 있습니다.')
+    }
 
     const fields = await pickMemberFields(req.body, { admin })
     if ('user_id' in fields) await assertUserNotLinked(fields.user_id, member.id)
 
     if (Object.keys(fields).length) {
         await pool.query('UPDATE members SET ? WHERE id = ?', [fields, member.id])
+        // 사진을 바꿨거나 지웠으면 이전 업로드 이미지를 정리
+        if ('photo' in fields && fields.photo !== member.photo) await releaseImage(member.photo)
     }
     res.json({ member: await fetchMember(member.id) })
 })
@@ -109,8 +114,10 @@ router.post('/', requireAdmin, async (req, res) => {
 
 /** 멤버 삭제 (관리자). 프로젝트 참여 기록도 함께 삭제됩니다. */
 router.delete('/:id', requireAdmin, async (req, res) => {
-    const [result] = await pool.query('DELETE FROM members WHERE id = ?', [v.id(req.params.id)])
-    if (!result.affectedRows) throw notFound('멤버를 찾을 수 없습니다.')
+    const member = await fetchMember(v.id(req.params.id))
+    if (!member) throw notFound('멤버를 찾을 수 없습니다.')
+    await pool.query('DELETE FROM members WHERE id = ?', [member.id])
+    await releaseImage(member.photo)
     res.json({ ok: true })
 })
 

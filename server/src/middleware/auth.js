@@ -47,15 +47,47 @@ export async function authenticate(req, res, next) {
     next()
 }
 
+/**
+ * 권한 (users.role)
+ * - admin   : 모든 정보 생성·수정·삭제 (마스터 관리자)
+ * - member  : 랩원·졸업생. 본인 멤버 정보, 본인 프로젝트·게시글만 생성·수정·삭제
+ * - visitor : 방문자. 읽기만 가능 (비로그인과 동일, 자기 계정 정보 관리만 가능)
+ */
+export const ROLES = ['visitor', 'member', 'admin']
+
+export const isAdmin = (user) => user?.role === 'admin'
+/** 글·프로젝트를 쓸 수 있는 회원 (랩원 이상) */
+export const isMember = (user) => user?.role === 'member' || user?.role === 'admin'
+
 export function requireAuth(req, res, next) {
     if (!req.user) return next(unauthorized())
     next()
 }
 
-export function requireAdmin(req, res, next) {
+export function requireMember(req, res, next) {
     if (!req.user) return next(unauthorized())
-    if (req.user.role !== 'admin') return next(forbidden('관리자만 접근할 수 있습니다.'))
+    if (!isMember(req.user)) return next(forbidden('랩원만 이용할 수 있습니다. 관리자에게 랩원 권한을 요청하세요.'))
     next()
 }
 
-export const isAdmin = (user) => user?.role === 'admin'
+export function requireAdmin(req, res, next) {
+    if (!req.user) return next(unauthorized())
+    if (!isAdmin(req.user)) return next(forbidden('관리자만 접근할 수 있습니다.'))
+    next()
+}
+
+// 기본 비밀번호를 바꾸기 전에는 비밀번호 변경·로그아웃 외의 쓰기 요청을 막습니다.
+const PASSWORD_CHANGE_ALLOWED = new Set([
+    '/api/users/me/password', '/api/auth/login', '/api/auth/logout', '/api/auth/signup',
+])
+
+export function requirePasswordChanged(req, res, next) {
+    if (
+        req.user?.mustChangePassword
+        && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+        && !PASSWORD_CHANGE_ALLOWED.has(req.originalUrl.split('?')[0])
+    ) {
+        return next(forbidden('기본 비밀번호를 사용 중입니다. 비밀번호를 먼저 변경해주세요.'))
+    }
+    next()
+}

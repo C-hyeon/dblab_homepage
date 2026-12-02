@@ -1,8 +1,9 @@
 import { Router } from 'express'
 import { pool, withTransaction } from '../config/db.js'
-import { isAdmin, requireAuth } from '../middleware/auth.js'
+import { isAdmin, isMember, requireMember } from '../middleware/auth.js'
 import { badRequest, forbidden, notFound } from '../utils/httpError.js'
 import * as v from '../utils/validate.js'
+import { releaseImage } from '../services/images.js'
 
 const router = Router()
 
@@ -30,12 +31,18 @@ async function membersByProject(projectIds, db = pool) {
 }
 
 /** 수정 권한: 관리자, 작성자, 참여 멤버로 등록된 본인 */
+/**
+ * 프로젝트 권한
+ * - 관리자: 모두 수정·삭제
+ * - 랩원: 본인이 작성했거나 참여 멤버인 프로젝트 수정, 본인이 작성한 프로젝트 삭제
+ * - 방문자·비로그인: 읽기만
+ */
 function permissions(user, project, memberIds) {
-    if (!user) return { canEdit: false, canDelete: false }
-    const admin = isAdmin(user)
+    if (isAdmin(user)) return { canEdit: true, canDelete: true }
+    if (!isMember(user)) return { canEdit: false, canDelete: false }
     const author = project.authorId === user.id
     const participant = Boolean(user.memberId) && memberIds.includes(user.memberId)
-    return { canEdit: admin || author || participant, canDelete: admin || author }
+    return { canEdit: author || participant, canDelete: author }
 }
 
 async function loadProject(projectId) {
@@ -152,7 +159,7 @@ router.get('/:id', async (req, res) => {
 })
 
 /** 프로젝트 등록: 로그인한 회원. 본인 멤버 프로필이 있으면 참여 멤버에 자동 포함됩니다. */
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireMember, async (req, res) => {
     const { fields, memberIds } = await parseProjectBody(req.body)
     if (req.user.memberId && !memberIds.includes(req.user.memberId)) memberIds.unshift(req.user.memberId)
 
@@ -164,7 +171,7 @@ router.post('/', requireAuth, async (req, res) => {
     res.status(201).json({ project: await loadProject(projectId) })
 })
 
-router.put('/:id', requireAuth, async (req, res) => {
+router.put('/:id', requireMember, async (req, res) => {
     const existing = await loadProject(v.id(req.params.id))
     const { canEdit } = permissions(req.user, existing, existing.members.map((m) => m.id))
     if (!canEdit) throw forbidden('이 프로젝트를 수정할 권한이 없습니다.')
@@ -174,15 +181,17 @@ router.put('/:id', requireAuth, async (req, res) => {
         await conn.query('UPDATE projects SET ? WHERE id = ?', [fields, existing.id])
         await replaceMembers(conn, existing.id, memberIds)
     })
+    if (fields.thumbnail !== existing.thumbnail) await releaseImage(existing.thumbnail)
     res.json({ project: await loadProject(existing.id) })
 })
 
-router.delete('/:id', requireAuth, async (req, res) => {
+router.delete('/:id', requireMember, async (req, res) => {
     const existing = await loadProject(v.id(req.params.id))
     const { canDelete } = permissions(req.user, existing, existing.members.map((m) => m.id))
     if (!canDelete) throw forbidden('작성자 또는 관리자만 삭제할 수 있습니다.')
 
     await pool.query('DELETE FROM projects WHERE id = ?', [existing.id])
+    await releaseImage(existing.thumbnail)
     res.json({ ok: true })
 })
 

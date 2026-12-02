@@ -5,15 +5,16 @@ import express from 'express'
 import cookieParser from 'cookie-parser'
 import { env } from './config/env.js'
 import { pool } from './config/db.js'
-import { authenticate } from './middleware/auth.js'
+import { sweepOrphanImages } from './services/images.js'
+import { authenticate, requirePasswordChanged } from './middleware/auth.js'
 import { errorHandler } from './middleware/error.js'
-import { UPLOAD_DIR } from './middleware/upload.js'
 import authRouter from './routes/auth.js'
 import usersRouter from './routes/users.js'
 import membersRouter from './routes/members.js'
 import projectsRouter from './routes/projects.js'
 import adminRouter from './routes/admin.js'
 import uploadsRouter from './routes/uploads.js'
+import imagesRouter from './routes/images.js'
 import noticesRouter from './routes/notices.js'
 
 // 시작 시 JWT_SECRET 누락을 바로 알려줍니다.
@@ -26,10 +27,11 @@ if (env.trustProxy) app.set('trust proxy', 1)
 app.use(express.json({ limit: '1mb' }))
 app.use(cookieParser())
 
-fs.mkdirSync(UPLOAD_DIR, { recursive: true })
-app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', index: false }))
+// DB 이미지는 로그인 정보가 필요 없으므로 인증(매 요청 DB 조회)보다 먼저 연결합니다.
+app.use('/api/images', imagesRouter)
 
 app.use('/api', authenticate)
+app.use('/api', requirePasswordChanged)
 app.get('/api/health', (req, res) => res.json({ ok: true }))
 app.use('/api/auth', authRouter)
 app.use('/api/users', usersRouter)
@@ -54,8 +56,18 @@ app.listen(env.port, async () => {
     try {
         await pool.query('SELECT 1')
         console.log(`[db] MySQL 연결 성공 (${env.db.user}@${env.db.host}:${env.db.port}/${env.db.database})`)
+        scheduleImageSweep()
     } catch (err) {
         console.error(`[db] MySQL 연결 실패: ${err.message}`)
         console.error('     server/.env 의 DB 설정을 확인하고 `npm run db:init` 을 실행했는지 확인하세요.')
     }
 })
+
+/** 업로드 후 저장하지 않은 이미지를 시작 시 + 6시간마다 정리합니다. */
+function scheduleImageSweep() {
+    const run = () => sweepOrphanImages()
+        .then((n) => n && console.log(`[images] 사용하지 않는 이미지 ${n}개 정리`))
+        .catch((err) => console.error('[images] 정리 실패:', err.message))
+    run()
+    setInterval(run, 6 * 60 * 60 * 1000).unref()
+}

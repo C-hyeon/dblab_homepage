@@ -46,8 +46,8 @@ router.patch('/me/password', async (req, res) => {
     if (next === req.body.currentPassword) throw badRequest('새 비밀번호가 현재 비밀번호와 같습니다.')
 
     const hash = await bcrypt.hash(next, 12)
-    await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.user.id])
-    res.json({ ok: true })
+    await pool.query('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?', [hash, req.user.id])
+    res.json({ user: await findPublicUser(req.user.id) })
 })
 
 /** 회원 탈퇴 — 멤버 프로필과 프로젝트는 남고, 계정 연결만 해제됩니다. */

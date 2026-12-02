@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { pool } from '../config/db.js'
-import { requireAdmin } from '../middleware/auth.js'
-import { notFound } from '../utils/httpError.js'
+import { isAdmin, isMember, requireMember } from '../middleware/auth.js'
+import { forbidden, notFound } from '../utils/httpError.js'
 import * as v from '../utils/validate.js'
 
 const router = Router()
@@ -12,12 +12,28 @@ const LIST_COLS = `
 
 const toNotice = (row) => (row ? { ...row, isPinned: Boolean(row.isPinned) } : null)
 
-function parseBody(body = {}) {
-    return {
+/** 상단 고정은 관리자만 설정할 수 있습니다. (랩원이 보낸 isPinned 는 무시) */
+function parseBody(body = {}, user) {
+    const fields = {
         title: v.requiredString(body.title, '제목', { max: 200 }),
         content: v.requiredString(body.content, '내용', { max: 100_000 }),
-        is_pinned: body.isPinned ? 1 : 0,
     }
+    if (isAdmin(user)) fields.is_pinned = body.isPinned ? 1 : 0
+    return fields
+}
+
+/** 게시글 권한: 관리자는 모두, 랩원은 본인이 쓴 글만 수정·삭제 */
+function permissions(user, notice) {
+    const own = isMember(user) && notice.authorId === user.id
+    const can = isAdmin(user) || own
+    return { canEdit: can, canDelete: can }
+}
+
+async function loadOwned(id, user) {
+    const [[row]] = await pool.query('SELECT id, author_id AS authorId FROM notices WHERE id = ?', [id])
+    if (!row) throw notFound('공지사항을 찾을 수 없습니다.')
+    if (!permissions(user, row).canEdit) throw forbidden('본인이 작성한 글만 수정·삭제할 수 있습니다.')
+    return row
 }
 
 /** 공지 목록: 고정 글 → 최신순. ?q=검색어&page=1&limit=10 */
@@ -56,7 +72,7 @@ router.get('/:id', async (req, res) => {
         await pool.query('UPDATE notices SET view_count = view_count + 1 WHERE id = ?', [id])
     }
     const [rows] = await pool.query(
-        `SELECT ${LIST_COLS}, n.content, n.updated_at AS updatedAt
+        `SELECT ${LIST_COLS}, n.content, n.author_id AS authorId, n.updated_at AS updatedAt
            FROM notices n
            LEFT JOIN users u ON u.id = n.author_id
           WHERE n.id = ?`,
@@ -78,25 +94,24 @@ router.get('/:id', async (req, res) => {
         [notice.createdAt, notice.createdAt, id],
     )
 
-    res.json({ notice, prev: prev ?? null, next: next ?? null })
+    res.json({ notice: { ...notice, ...permissions(req.user, notice) }, prev: prev ?? null, next: next ?? null })
 })
 
-router.post('/', requireAdmin, async (req, res) => {
-    const fields = parseBody(req.body)
+router.post('/', requireMember, async (req, res) => {
+    const fields = parseBody(req.body, req.user)
     const [result] = await pool.query('INSERT INTO notices SET ?', [{ ...fields, author_id: req.user.id }])
     res.status(201).json({ notice: { id: result.insertId } })
 })
 
-router.put('/:id', requireAdmin, async (req, res) => {
-    const id = v.id(req.params.id)
-    const [result] = await pool.query('UPDATE notices SET ? WHERE id = ?', [parseBody(req.body), id])
-    if (!result.affectedRows) throw notFound('공지사항을 찾을 수 없습니다.')
+router.put('/:id', requireMember, async (req, res) => {
+    const { id } = await loadOwned(v.id(req.params.id), req.user)
+    await pool.query('UPDATE notices SET ? WHERE id = ?', [parseBody(req.body, req.user), id])
     res.json({ notice: { id } })
 })
 
-router.delete('/:id', requireAdmin, async (req, res) => {
-    const [result] = await pool.query('DELETE FROM notices WHERE id = ?', [v.id(req.params.id)])
-    if (!result.affectedRows) throw notFound('공지사항을 찾을 수 없습니다.')
+router.delete('/:id', requireMember, async (req, res) => {
+    const { id } = await loadOwned(v.id(req.params.id), req.user)
+    await pool.query('DELETE FROM notices WHERE id = ?', [id])
     res.json({ ok: true })
 })
 
