@@ -16,6 +16,8 @@ function required(name) {
     return value
 }
 
+const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+
 const dbHost = process.env.DB_HOST || 'localhost'
 const isLocalDb = ['localhost', '127.0.0.1', '::1'].includes(dbHost)
 
@@ -34,6 +36,8 @@ export const env = {
         allowPublicKeyRetrieval: isLocalDb,
         ...(process.env.DB_SSL === '1' ? { ssl: { rejectUnauthorized: true } } : {}),
     },
+    // 첨부파일 저장 폴더 (기본: server/storage/attachments). 상대 경로는 server/ 기준입니다.
+    attachmentDir: path.resolve(serverRoot, process.env.ATTACHMENT_DIR || 'storage/attachments'),
     jwt: {
         get secret() { return required('JWT_SECRET') },
         expiresIn: process.env.JWT_EXPIRES_IN || '7d',

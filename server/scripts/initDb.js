@@ -70,6 +70,18 @@ async function migrate(db, database) {
         console.log('✔ images.variant_of 컬럼 추가')
     }
 
+    // 프로젝트 분류: 하나만 선택(category ENUM) → 여러 개 선택(categories SET). 기존 값은 그대로 옮겨집니다.
+    if (await column('projects', 'category')) {
+        const [idx] = await db.query(
+            "SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'projects' AND INDEX_NAME = 'idx_projects_category'",
+            [database],
+        )
+        if (idx.length) await db.query('ALTER TABLE projects DROP INDEX idx_projects_category')
+        await db.query(`ALTER TABLE projects
+            CHANGE category categories SET('web', 'game', 'ai', 'database', 'etc') NOT NULL DEFAULT 'etc'`)
+        console.log('✔ projects.category → categories (분류 여러 개 선택)')
+    }
+
     if (!(await column('users', 'must_change_password'))) {
         await db.query('ALTER TABLE users ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0 AFTER role')
         console.log('✔ users.must_change_password 컬럼 추가')

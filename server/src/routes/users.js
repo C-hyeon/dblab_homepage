@@ -4,6 +4,7 @@ import { pool } from '../config/db.js'
 import { clearToken, requireAuth } from '../middleware/auth.js'
 import { findPublicUser } from '../services/users.js'
 import { fetchMember, PROJECT_SUMMARY_COLS } from '../services/members.js'
+import { withCategories } from '../services/categories.js'
 import { badRequest, unauthorized } from '../utils/httpError.js'
 import * as v from '../utils/validate.js'
 
@@ -30,7 +31,7 @@ router.get('/me/profile', async (req, res) => {
         [user.id, user.memberId ?? 0],
     )
 
-    res.json({ user, member, projects })
+    res.json({ user, member, projects: projects.map(withCategories) })
 })
 
 /** 회원정보 수정 (이름) */

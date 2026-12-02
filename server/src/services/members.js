@@ -5,7 +5,7 @@ export const MEMBER_COLS = `
     m.github_url AS githubUrl, m.sort_order AS sortOrder, m.is_visible AS isVisible`
 
 export const PROJECT_SUMMARY_COLS = `
-    p.id, p.title, p.summary, p.category, p.thumbnail,
+    p.id, p.title, p.summary, p.categories, p.thumbnail,
     p.start_date AS startDate, p.end_date AS endDate`
 
 export function toMember(row) {

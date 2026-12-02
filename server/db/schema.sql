@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS projects (
     title       VARCHAR(200) NOT NULL,
     summary     VARCHAR(300) NULL,
     content     MEDIUMTEXT   NULL,
-    category    ENUM('web', 'game', 'ai', 'database', 'etc') NOT NULL DEFAULT 'etc',
+    categories  SET('web', 'game', 'ai', 'database', 'etc') NOT NULL DEFAULT 'etc',   -- 분류 (여러 개 선택, 예: 'web,ai')
     tech_stack  VARCHAR(300) NULL,
     github_url  VARCHAR(500) NULL,
     demo_url    VARCHAR(500) NULL,
@@ -81,7 +81,6 @@ CREATE TABLE IF NOT EXISTS projects (
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_projects_category (category),
     KEY idx_projects_author (author_id),
     CONSTRAINT fk_projects_author FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -94,6 +93,27 @@ CREATE TABLE IF NOT EXISTS project_members (
     KEY idx_pm_member (member_id),
     CONSTRAINT fk_pm_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
     CONSTRAINT fk_pm_member  FOREIGN KEY (member_id)  REFERENCES members (id)  ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 프로젝트 첨부파일. 파일 자체는 서버 폴더(server/storage/attachments, ATTACHMENT_DIR)에 저장하고
+-- DB 에는 파일 정보만 저장합니다. 저장 파일명은 임의의 UUID 이며, 다운로드 시 original_name 으로 내려줍니다.
+-- 업로드 직후에는 project_id 가 NULL(임시)이고, 프로젝트를 저장하면 연결됩니다. 하루 지난 임시 파일은 자동 정리.
+CREATE TABLE IF NOT EXISTS attachments (
+    id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    project_id     INT UNSIGNED NULL,
+    uploader_id    INT UNSIGNED NULL,
+    original_name  VARCHAR(255) NOT NULL,
+    stored_name    VARCHAR(64)  NOT NULL,
+    mime           VARCHAR(100) NOT NULL,
+    size           INT UNSIGNED NOT NULL,
+    sort_order     SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    download_count INT UNSIGNED NOT NULL DEFAULT 0,
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_attachments_stored (stored_name),
+    KEY idx_attachments_project (project_id, sort_order),
+    CONSTRAINT fk_attachments_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+    CONSTRAINT fk_attachments_uploader FOREIGN KEY (uploader_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 공지사항 (관리자 작성, 누구나 열람). is_pinned 글은 목록 상단에 고정됩니다.

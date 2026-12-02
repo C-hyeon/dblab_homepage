@@ -3,6 +3,7 @@ import { pool } from '../config/db.js'
 import { isAdmin, isMember, requireAdmin, requireMember } from '../middleware/auth.js'
 import { releaseImage } from '../services/images.js'
 import { fetchMember, MEMBER_COLS, PROJECT_SUMMARY_COLS, toMember } from '../services/members.js'
+import { withCategories } from '../services/categories.js'
 import { conflict, forbidden, notFound } from '../utils/httpError.js'
 import * as v from '../utils/validate.js'
 
@@ -72,7 +73,7 @@ router.get('/:id', async (req, res) => {
           ORDER BY COALESCE(p.start_date, DATE(p.created_at)) DESC, p.id DESC`,
         [member.id],
     )
-    res.json({ member, projects })
+    res.json({ member, projects: projects.map(withCategories) })
 })
 
 /** 멤버 정보 수정: 관리자 또는 본인(랩원 권한 + 연결된 멤버). 방문자는 연결돼 있어도 수정 불가 */
