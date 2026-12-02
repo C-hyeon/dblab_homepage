@@ -6,34 +6,85 @@
     flex-direction: column;
     gap: 96px;
 
-    /* ---------- 1. 메인 비주얼 : 문구·버튼을 항상 노출 ---------- */
+    /* ---------- 1. 메인 비주얼 : 화면 너비 가득 찬 직사각형 (헤더 바로 아래) ---------- */
     &_hero {
-        margin: 0;
-        display: flex;
-        justify-content: center;
-    }
-
-    &_imgwrap {
         position: relative;
-        width: min(900px, 100%);
-        border-radius: 12px;
+        // .container(최대 1100px, 좌우 여백 24px) 밖으로 꺼내 화면 좌우 끝까지 채움
+        width: 100vw;
+        margin: -24px calc(50% - 50vw) 0;   // 위: container 위쪽 여백만큼 올려 헤더에 바로 붙임
+        height: clamp(380px, 62vh, 620px);
         overflow: hidden;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
-        transition: box-shadow .3s ease;
-
-        &:hover { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2); }
-        &:hover .home_image { transform: scale(1.03); }
+        background: $navy-2;               // 사진을 불러오기 전 배경
     }
 
-    &_image {
+    &_slides {
+        position: absolute;
+        inset: 0;
+    }
+
+    &_slide {
+        position: absolute;
+        inset: 0;
         width: 100%;
-        display: block;
-        transition: transform .8s ease;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    // 사진(앨범) 제목 + 넘김 점 (가운데 아래)
+    &_slide-nav {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 18px;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        pointer-events: none;
+
+        > * { pointer-events: auto; }
+    }
+
+    &_slide-title {
+        max-width: min(80vw, 480px);
+        padding: 3px 12px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, .28);
+        color: rgba(255, 255, 255, .88);
+        font-size: 0.8rem;
+        text-decoration: none;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &:hover { background: rgba(0, 0, 0, .45); color: #fff; }
+    }
+
+    &_slide-dots {
+        display: flex;
+        gap: 8px;
+
+        button {
+            width: 8px;
+            height: 8px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .5);
+            cursor: pointer;
+            transition: width .3s ease, background .3s ease;
+
+            &:hover { background: rgba(255, 255, 255, .8); }
+            &.is-active { width: 22px; background: #fff; }
+            &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+        }
     }
 
     &_hero-caption {
         position: absolute;
         inset: 0;
+        z-index: 1;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -357,7 +408,7 @@
 
 @media (min-width: 768px) {
     .home {
-        padding-block: 40px 12px;
+        padding-block: 0 12px;   // 메인 비주얼이 헤더 바로 아래에 붙도록 위 여백 없음
 
         &_card { flex-basis: 360px; }
     }
@@ -371,12 +422,9 @@
 @media (max-width: $bp-md) {
     .home { gap: 64px; }
 
-    // 이미지가 낮아지는 모바일에서는 문구를 이미지 아래로 내립니다.
-    .home_hero-caption {
-        position: static;
-        padding: 24px 20px 28px;
-        background: $navy-2;
-    }
+    .home_hero { height: clamp(360px, 70vh, 480px); }
+    .home_hero-caption { padding: 24px 20px 56px; }
+    .home_desc { font-size: 0.95rem; }
 
     .home_section-head > .home_more { position: static; margin-top: 6px; }
 

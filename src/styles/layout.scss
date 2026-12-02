@@ -149,6 +149,7 @@
     display: flex;
     flex-direction: column;
     min-height: 100vh;     // 내용이 짧아도 푸터가 화면 아래에 붙도록
+    overflow-x: clip;      // 화면 너비 가득 찬 요소(100vw)가 세로 스크롤바 폭만큼 가로 스크롤을 만들지 않도록 (sticky 헤더에 영향 없음)
 }
 
 .container {

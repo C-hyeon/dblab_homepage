@@ -5,7 +5,7 @@
 | 소개 | 연구실 소개 · 연구 분야 · 오시는 길 |
 | 구성원 | 지도교수 · 멤버 · 졸업생 (멤버 클릭 → 참여 프로젝트 → 프로젝트 게시판) |
 | 프로젝트 | 전체 · 진행 중 · 완료 (분류·검색·멤버별 필터) |
-| 커뮤니티 | 공지사항 (관리자 작성) · 랩원 모집 |
+| 커뮤니티 | 공지사항 · 갤러리(랩실 사진 앨범) · 랩원 모집 |
 
 - 메인: 메인 비주얼 → 연구 분야 → 최근 소식(공지 + 최근 프로젝트) → 프로젝트 분야 → 랩원 모집 배너
 - 회원 관리: 회원가입 / 로그인 / 로그아웃 / 프로필 / 회원정보 수정 / 탈퇴
@@ -46,14 +46,14 @@ npm run dev:all
 
 | 기능 | 비로그인 · 방문자(visitor) | 랩원(member) | 관리자(admin) |
 | --- | :---: | :---: | :---: |
-| 구성원·프로젝트·공지사항 보기 | ✔ | ✔ | ✔ |
+| 구성원·프로젝트·공지사항·갤러리 보기 | ✔ | ✔ | ✔ |
 | 자기 계정 관리 (이름·비밀번호 변경, 탈퇴) | 방문자만 | ✔ | ✔ |
 | 자기 멤버 정보 수정 (사진, 소개, 관심 분야, GitHub) | | 본인 | 전체 |
 | 프로젝트 등록 | | ✔ | ✔ |
 | 프로젝트 수정 | | 작성자·참여 멤버 | 전체 |
 | 프로젝트 삭제 | | 작성자 | 전체 |
-| 공지사항 작성 | | ✔ | ✔ |
-| 공지사항 수정·삭제 | | 본인 글 | 전체 |
+| 공지사항·갤러리 작성 | | ✔ | ✔ |
+| 공지사항·갤러리 수정·삭제 | | 본인 글 | 전체 |
 | 공지 상단 고정 | | | ✔ |
 | 멤버 추가·삭제, 직책·공개 여부 변경, 계정 연결 | | | ✔ |
 | 회원 권한 변경·삭제 | | | ✔ |
@@ -79,6 +79,7 @@ members 테이블에서 이메일이 있고 계정이 연결되지 않은 멤버
 - `projects` — 프로젝트 게시글 (`category`: web, game, ai, database, etc)
 - `project_members` — 프로젝트 ↔ 참여 멤버 (N:M)
 - `notices` — 공지사항 (`is_pinned` 상단 고정)
+- `gallery_posts` / `gallery_photos` — 갤러리 앨범(제목) / 앨범 사진(순서, 첫 사진이 대표). 사진은 `images` 에 원본(최대 1920px)과 목록용 축소본(최대 720px, `variant_of`)으로 저장
 - `images` — 업로드 이미지 (MEDIUMBLOB). 업로드 시 `sharp` 로 프로필 400×400 / 대표 이미지 최대 1280px webp 로 줄여 저장하고,
   `members.photo`·`projects.thumbnail` 에는 `/api/images/:id` 주소를 저장합니다.
   사진을 바꾸거나 삭제하면 이전 이미지도 지워지고, 업로드만 하고 저장하지 않은 이미지는 하루 뒤 자동 정리됩니다.
@@ -99,8 +100,10 @@ members 테이블에서 이메일이 있고 계정이 연결되지 않은 멤버
 | GET | `/api/projects?category=&status=&q=&member=&page=` | 프로젝트 목록 (`status`: ongoing / completed) |
 | GET · POST · PUT · DELETE | `/api/projects/:id` | 프로젝트 상세 / 등록 / 수정 / 삭제 |
 | GET | `/api/notices?q=&page=` · `/api/notices/:id` | 공지 목록 / 상세(+이전·다음 글) |
-| POST · PUT · DELETE | `/api/notices` · `/api/notices/:id` | 공지 작성 / 수정 / 삭제 (관리자) |
-| POST | `/api/uploads?purpose=profile\|thumbnail` | 이미지 업로드 (10MB, jpg·png·gif·webp) → 크기 축소·webp 변환 후 DB 저장 |
+| POST · PUT · DELETE | `/api/notices` · `/api/notices/:id` | 공지 작성 / 수정 / 삭제 (랩원: 본인 글, 관리자: 전체) |
+| GET | `/api/gallery?q=&page=` · `/api/gallery/:id` | 갤러리 목록(대표 사진·사진 수) / 상세(사진 전체) |
+| POST · PUT · DELETE | `/api/gallery` · `/api/gallery/:id` | 앨범 등록 / 수정 / 삭제 — `{ title, images: ['/api/images/:id', …] }` (최대 30장) |
+| POST | `/api/uploads?purpose=profile\|thumbnail\|gallery` | 이미지 업로드 (10MB, jpg·png·gif·webp) → 크기 축소·webp 변환 후 DB 저장 |
 | GET | `/api/images/:id` | DB 이미지 조회 (1년 브라우저 캐시, ETag) |
 | GET · PATCH · DELETE | `/api/admin/users…` | 회원 목록 / 권한 변경 / 삭제 (관리자) |
 

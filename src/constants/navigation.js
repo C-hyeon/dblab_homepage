@@ -32,6 +32,7 @@ export const NAV = [
         to: '/notices',
         children: [
             { label: '공지사항', to: '/notices' },
+            { label: '갤러리', to: '/gallery' },
             { label: '랩원 모집', to: '/etc#recruit' },
         ],
     },
@@ -49,6 +50,8 @@ export const LAB_INFO = {
 export function isGroupActive(group, pathname) {
     const base = (to) => to.split(/[?#]/)[0]
     if (pathname === base(group.to) || pathname.startsWith(`${base(group.to)}/`)) return true
-    const owner = NAV.find((g) => g.children.some((c) => base(c.to) === pathname))
+    // 하위 메뉴 경로와 그 상세 경로(/gallery → /gallery/5)도 해당 그룹으로 표시
+    const matches = (c) => base(c.to) !== '/' && (pathname === base(c.to) || pathname.startsWith(`${base(c.to)}/`))
+    const owner = NAV.find((g) => g.children.some(matches))
     return owner === group
 }

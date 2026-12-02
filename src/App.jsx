@@ -16,6 +16,9 @@ import Admin from './pages/Admin'
 import Notices from './pages/Notices'
 import NoticeDetail from './pages/NoticeDetail'
 import NoticeEditor from './pages/NoticeEditor'
+import Gallery from './pages/Gallery'
+import GalleryDetail from './pages/GalleryDetail'
+import GalleryEditor from './pages/GalleryEditor'
 import NotFound from './pages/NotFound'
 
 export default function App() {
@@ -41,6 +44,11 @@ export default function App() {
         <Route path="/notices/new" element={<RequireAuth member><NoticeEditor /></RequireAuth>} />
         <Route path="/notices/:id" element={<NoticeDetail />} />
         <Route path="/notices/:id/edit" element={<RequireAuth member><NoticeEditor /></RequireAuth>} />
+
+        <Route path="/gallery" element={<Gallery />} />
+        <Route path="/gallery/new" element={<RequireAuth member><GalleryEditor /></RequireAuth>} />
+        <Route path="/gallery/:id" element={<GalleryDetail />} />
+        <Route path="/gallery/:id/edit" element={<RequireAuth member><GalleryEditor /></RequireAuth>} />
 
         <Route path="/admin" element={<RequireAuth admin><Admin /></RequireAuth>} />
         <Route path="*" element={<NotFound />} />

@@ -41,11 +41,19 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
     return data
 }
 
-/** 이미지 업로드 → 서버에서 크기를 줄여 DB 에 저장하고 '/api/images/:id' 주소를 돌려줍니다. */
-export async function uploadImage(file, purpose = 'profile') {
+/**
+ * 이미지 업로드 → 서버에서 크기를 줄여 DB 에 저장합니다.
+ * { url: '/api/images/:id', thumbUrl?(갤러리 축소본), width, height } 를 돌려줍니다.
+ */
+export async function uploadImageInfo(file, purpose = 'profile', { signal } = {}) {
     const fd = new FormData()
     fd.append('image', file)
-    const { url } = await api(`/uploads${toQuery({ purpose })}`, { method: 'POST', body: fd })
+    return api(`/uploads${toQuery({ purpose })}`, { method: 'POST', body: fd, signal })
+}
+
+/** 이미지 업로드 후 주소('/api/images/:id')만 돌려줍니다. */
+export async function uploadImage(file, purpose = 'profile') {
+    const { url } = await uploadImageInfo(file, purpose)
     return url
 }
 
