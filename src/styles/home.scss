@@ -20,6 +20,23 @@
     &_slides {
         position: absolute;
         inset: 0;
+
+        // 좌우 가장자리 그림자: 아래 JOIN US 배너와 같은 남색 계열로 은은하게 (사진 위, 문구 아래)
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                to right,
+                rgba($navy, .6) 0%,
+                rgba($navy, .25) 10%,
+                rgba($navy-2, 0) 24%,
+                rgba($navy-2, 0) 76%,
+                rgba($navy-2, .25) 90%,
+                rgba($navy-2, .6) 100%
+            );
+        }
     }
 
     &_slide {
