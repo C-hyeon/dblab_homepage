@@ -2,14 +2,18 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { CATEGORIES, DEFAULT_PHOTO } from '../constants/project'
+import { FaCheck } from 'react-icons/fa'
+import CategoryIcon from '../components/CategoryIcon'
 import ImageField from '../components/ImageField'
+import AttachmentField from '../components/AttachmentField'
+import { toAttachmentItems } from '../constants/attachments'
 import useAuth from '../hooks/useAuth'
 import useTitle from '../hooks/useTitle'
 import '../styles/project.scss'
 
 const EMPTY = {
     title: '',
-    category: 'web',
+    categories: [],
     summary: '',
     content: '',
     techStack: '',
@@ -32,6 +36,7 @@ export default function ProjectEditor() {
 
     const [form, setForm] = useState(null)
     const [members, setMembers] = useState([])
+    const [attachments, setAttachments] = useState([])
     const [loadError, setLoadError] = useState('')
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
@@ -55,7 +60,7 @@ export default function ProjectEditor() {
                 if (!p.canEdit) throw new Error('이 프로젝트를 수정할 권한이 없습니다.')
                 setForm({
                     title: p.title,
-                    category: p.category,
+                    categories: p.categories,
                     summary: p.summary ?? '',
                     content: p.content ?? '',
                     techStack: p.techStack ?? '',
@@ -66,6 +71,7 @@ export default function ProjectEditor() {
                     endDate: p.endDate ?? '',
                     memberIds: p.members.map((m) => m.id),
                 })
+                setAttachments(toAttachmentItems(p.attachments))
             } catch (err) {
                 if (!cancelled) setLoadError(err.message)
             }
@@ -88,6 +94,16 @@ export default function ProjectEditor() {
 
     const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
+    // 분류는 여러 개 선택 가능 (목록 순서대로 저장)
+    function toggleCategory(value) {
+        setForm((f) => ({
+            ...f,
+            categories: f.categories.includes(value)
+                ? f.categories.filter((c) => c !== value)
+                : CATEGORIES.map((c) => c.value).filter((c) => c === value || f.categories.includes(c)),
+        }))
+    }
+
     function toggleMember(memberId) {
         setForm((f) => ({
             ...f,
@@ -97,14 +113,22 @@ export default function ProjectEditor() {
         }))
     }
 
+    const uploading = attachments.some((a) => a.status === 'uploading')
+    const failed = attachments.some((a) => a.status === 'error')
+
     async function handleSubmit(e) {
         e.preventDefault()
         setError('')
+        if (!form.categories.length) return setError('분류를 하나 이상 선택해주세요.')
+        if (uploading) return setError('첨부파일 업로드가 끝난 뒤 저장해주세요.')
+        if (failed) return setError('업로드에 실패한 첨부파일을 다시 시도하거나 삭제해주세요.')
+
         setSaving(true)
         try {
+            const body = { ...form, attachmentIds: attachments.map((a) => a.id) }
             const { project } = isEdit
-                ? await api(`/projects/${id}`, { method: 'PUT', body: form })
-                : await api('/projects', { method: 'POST', body: form })
+                ? await api(`/projects/${id}`, { method: 'PUT', body })
+                : await api('/projects', { method: 'POST', body })
             navigate(`/projects/${project.id}`, { replace: true })
         } catch (err) {
             setError(err.message)
@@ -117,18 +141,26 @@ export default function ProjectEditor() {
             <h1>{isEdit ? '프로젝트 수정' : '프로젝트 등록'}</h1>
 
             <form className="ui-panel ui-form" onSubmit={handleSubmit}>
-                <div className="ui-form_row ui-form_row--wide">
-                    <label className="ui-field">
-                        <span className="ui-label">제목 *</span>
-                        <input className="ui-input" value={form.title} onChange={set('title')} maxLength={200} required />
-                    </label>
-                    <label className="ui-field">
-                        <span className="ui-label">분류 *</span>
-                        <select className="ui-input" value={form.category} onChange={set('category')}>
-                            {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                        </select>
-                    </label>
-                </div>
+                <label className="ui-field">
+                    <span className="ui-label">제목 *</span>
+                    <input className="ui-input" value={form.title} onChange={set('title')} maxLength={200} required />
+                </label>
+
+                <fieldset className="ui-field editor_members">
+                    <legend className="ui-label">분류 * <small className="editor_legend-hint">여러 개 선택할 수 있습니다</small></legend>
+                    <div className="editor_categories">
+                        {CATEGORIES.map((c) => {
+                            const checked = form.categories.includes(c.value)
+                            return (
+                                <label key={c.value} className={`ui-chip editor_category${checked ? ' ui-chip--active' : ''}`}>
+                                    <input type="checkbox" checked={checked} onChange={() => toggleCategory(c.value)} />
+                                    {checked ? <FaCheck className="editor_check" aria-hidden="true" /> : <CategoryIcon category={c.value} />}
+                                    {c.label}
+                                </label>
+                            )
+                        })}
+                    </div>
+                </fieldset>
 
                 <label className="ui-field">
                     <span className="ui-label">한 줄 소개</span>
@@ -202,12 +234,14 @@ export default function ProjectEditor() {
                     />
                 </label>
 
+                <AttachmentField items={attachments} setItems={setAttachments} />
+
                 {error && <p className="ui-error">{error}</p>}
 
                 <div className="ui-form_actions">
                     <button type="button" className="ui-btn ui-btn--ghost" onClick={() => navigate(-1)}>취소</button>
-                    <button type="submit" className="ui-btn" disabled={saving}>
-                        {saving ? '저장 중…' : isEdit ? '수정 완료' : '등록'}
+                    <button type="submit" className="ui-btn" disabled={saving || uploading}>
+                        {saving ? '저장 중…' : uploading ? '업로드 중…' : isEdit ? '수정 완료' : '등록'}
                     </button>
                 </div>
             </form>

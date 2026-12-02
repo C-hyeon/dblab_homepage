@@ -66,3 +66,43 @@ export function toQuery(params) {
     const s = qs.toString()
     return s ? `?${s}` : ''
 }
+
+/**
+ * 첨부파일 업로드 (진행률 표시를 위해 fetch 대신 XMLHttpRequest 사용)
+ * onProgress(0~100) 로 진행률을 알려주고, { attachment: { id, name, mime, size } } 를 돌려줍니다.
+ * signal 로 취소하면 AbortError 를 던집니다.
+ */
+export function uploadAttachment(file, { onProgress, signal } = {}) {
+    return new Promise((resolve, reject) => {
+        if (signal?.aborted) return reject(new DOMException('업로드를 취소했습니다.', 'AbortError'))
+
+        const xhr = new XMLHttpRequest()
+        xhr.open('POST', '/api/attachments')
+        xhr.withCredentials = true
+
+        xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) onProgress?.(Math.min(99, Math.round((e.loaded / e.total) * 100)))
+        }
+        xhr.onload = () => {
+            let data = null
+            try {
+                data = xhr.responseText ? JSON.parse(xhr.responseText) : null
+            } catch {
+                data = null
+            }
+            if (xhr.status >= 200 && xhr.status < 300) {
+                onProgress?.(100)
+                resolve(data)
+            } else {
+                reject(new ApiError(xhr.status, data?.message || '파일 업로드에 실패했습니다.'))
+            }
+        }
+        xhr.onerror = () => reject(new ApiError(0, '업로드 중 연결이 끊겼습니다. 파일 형식·용량을 확인하고 다시 시도해주세요.'))
+        xhr.onabort = () => reject(new DOMException('업로드를 취소했습니다.', 'AbortError'))
+        signal?.addEventListener('abort', () => xhr.abort(), { once: true })
+
+        const fd = new FormData()
+        fd.append('file', file)
+        xhr.send(fd)
+    })
+}

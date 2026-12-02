@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FaChevronRight, FaGithub } from 'react-icons/fa'
 import { api } from '../api/client'
-import { CATEGORY_LABEL, DEFAULT_PHOTO, formatPeriod } from '../constants/project'
+import { DEFAULT_PHOTO, categoryLabels, formatPeriod, mainCategory } from '../constants/project'
 import CategoryIcon from './CategoryIcon'
 import Modal from './Modal'
 
@@ -63,11 +63,11 @@ function MemberDetail({ memberId, canEdit, onEdit }) {
                         {projects.map((p) => (
                             <li key={p.id}>
                                 <Link to={`/projects/${p.id}`} className="member-detail_item">
-                                    <span className="member-detail_icon"><CategoryIcon category={p.category} /></span>
+                                    <span className="member-detail_icon"><CategoryIcon category={mainCategory(p.categories)} /></span>
                                     <span className="member-detail_text">
                                         <strong>{p.title}</strong>
                                         <small>
-                                            {CATEGORY_LABEL[p.category]}
+                                            {categoryLabels(p.categories)}
                                             {formatPeriod(p.startDate, p.endDate) && ` · ${formatPeriod(p.startDate, p.endDate)}`}
                                         </small>
                                     </span>

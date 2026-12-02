@@ -28,3 +28,5 @@ src/data/*
 
 # server
 server/.env
+# 업로드된 첨부파일 (DB 에는 파일 정보만 저장)
+server/storage/

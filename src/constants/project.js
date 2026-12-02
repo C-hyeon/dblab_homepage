@@ -8,6 +8,12 @@ export const CATEGORIES = [
 ]
 
 export const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label]))
+
+/** 프로젝트 분류(여러 개) → '웹 / 앱 · 인공지능 (AI)' */
+export const categoryLabels = (categories = []) => categories.map((c) => CATEGORY_LABEL[c]).filter(Boolean).join(' · ')
+
+/** 대표 아이콘에 쓸 첫 번째 분류 */
+export const mainCategory = (categories = []) => categories[0] ?? 'etc'
 export const ICON_TO_CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.icon, c.value]))
 
 export const DEFAULT_PHOTO = '/images/members/userDefaultImg.png'

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { FaEye, FaPlus, FaSearch, FaTimes } from 'react-icons/fa'
 import { api, toQuery } from '../api/client'
-import { CATEGORIES, CATEGORY_LABEL, STATUSES, formatPeriod, projectStatus, splitTags } from '../constants/project'
+import { CATEGORIES, CATEGORY_LABEL, STATUSES, mainCategory, formatPeriod, projectStatus, splitTags } from '../constants/project'
 import CategoryIcon from '../components/CategoryIcon'
 import Pagination from '../components/Pagination'
 import useAuth from '../hooks/useAuth'
@@ -169,9 +169,11 @@ function ProjectCard({ project: p }) {
                 {p.thumbnail ? (
                     <img src={p.thumbnail} alt="" loading="lazy" />
                 ) : (
-                    <span className="board_thumb-icon"><CategoryIcon category={p.category} /></span>
+                    <span className="board_thumb-icon"><CategoryIcon category={mainCategory(p.categories)} /></span>
                 )}
-                <span className="ui-badge board_category">{CATEGORY_LABEL[p.category]}</span>
+                <span className="board_categories">
+                    {p.categories.map((c) => <span key={c} className="ui-badge board_category">{CATEGORY_LABEL[c]}</span>)}
+                </span>
                 <span className={`board_state board_state--${projectStatus(p.endDate)}`}>
                     {projectStatus(p.endDate) === 'ongoing' ? '진행 중' : '완료'}
                 </span>

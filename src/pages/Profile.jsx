@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FaGithub, FaPen, FaPlus } from 'react-icons/fa'
 import { api } from '../api/client'
-import { CATEGORY_LABEL, DEFAULT_PHOTO, formatDate, formatPeriod } from '../constants/project'
+import { DEFAULT_PHOTO, categoryLabels, formatDate, formatPeriod, mainCategory } from '../constants/project'
 import { ROLE_LABEL } from '../constants/roles'
 import CategoryIcon from '../components/CategoryIcon'
 import MemberEditModal from '../components/MemberEditModal'
@@ -107,11 +107,11 @@ export default function Profile() {
                         {projects.map((p) => (
                             <li key={p.id}>
                                 <Link to={`/projects/${p.id}`}>
-                                    <span className="profile_projects-icon"><CategoryIcon category={p.category} /></span>
+                                    <span className="profile_projects-icon"><CategoryIcon category={mainCategory(p.categories)} /></span>
                                     <span className="profile_projects-text">
                                         <strong>{p.title}</strong>
                                         <small>
-                                            {CATEGORY_LABEL[p.category]}
+                                            {categoryLabels(p.categories)}
                                             {formatPeriod(p.startDate, p.endDate) && ` · ${formatPeriod(p.startDate, p.endDate)}`}
                                         </small>
                                     </span>

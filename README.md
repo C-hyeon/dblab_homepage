@@ -76,7 +76,7 @@ members 테이블에서 이메일이 있고 계정이 연결되지 않은 멤버
 
 - `users` — 로그인 계정 (`role`: `user` | `admin`)
 - `members` — 멤버 페이지 프로필 (`user_id` 로 계정과 1:1 연결)
-- `projects` — 프로젝트 게시글 (`category`: web, game, ai, database, etc)
+- `projects` — 프로젝트 게시글 (`categories`: web, game, ai, database, etc 중 여러 개 — MySQL `SET`)
 - `project_members` — 프로젝트 ↔ 참여 멤버 (N:M)
 - `notices` — 공지사항 (`is_pinned` 상단 고정)
 - `gallery_posts` / `gallery_photos` — 갤러리 앨범(제목) / 앨범 사진(순서, 첫 사진이 대표). 사진은 `images` 에 원본(최대 1920px)과 목록용 축소본(최대 720px, `variant_of`)으로 저장
@@ -84,6 +84,10 @@ members 테이블에서 이메일이 있고 계정이 연결되지 않은 멤버
   `members.photo`·`projects.thumbnail` 에는 `/api/images/:id` 주소를 저장합니다.
   사진을 바꾸거나 삭제하면 이전 이미지도 지워지고, 업로드만 하고 저장하지 않은 이미지는 하루 뒤 자동 정리됩니다.
   기본 프로필 이미지 등 고정 이미지는 `public/images` 에 둡니다. DB 백업 하나로 사진까지 함께 백업됩니다.
+- `attachments` — 프로젝트 첨부파일 **정보**(원래 이름, 저장 이름, 크기, 순서, 다운로드 수). 파일 자체는 `server/storage/attachments/`
+  (`ATTACHMENT_DIR` 로 변경 가능, git 제외)에 UUID 이름으로 저장합니다. 파일당 50MB, 프로젝트당 10개, 허용 형식만 업로드 가능.
+  프로젝트에서 빼거나 프로젝트를 삭제하면 파일도 지워지고, 저장하지 않은 임시 파일은 하루 뒤 자동 정리됩니다.
+  **백업 시 DB 와 함께 `server/storage/` 폴더도 백업하세요.**
 
 ## API 요약
 
@@ -97,8 +101,10 @@ members 테이블에서 이메일이 있고 계정이 연결되지 않은 멤버
 | GET | `/api/members` · `/api/members/:id` | 멤버 목록 / 상세(+참여 프로젝트) |
 | PATCH | `/api/members/:id` | 멤버 정보 수정 (본인·관리자) |
 | POST · DELETE | `/api/members` · `/api/members/:id` | 멤버 추가 / 삭제 (관리자) |
-| GET | `/api/projects?category=&status=&q=&member=&page=` | 프로젝트 목록 (`status`: ongoing / completed) |
-| GET · POST · PUT · DELETE | `/api/projects/:id` | 프로젝트 상세 / 등록 / 수정 / 삭제 |
+| GET | `/api/projects?category=&status=&q=&member=&page=` | 프로젝트 목록 (`category`: 해당 분류가 포함된 프로젝트, `status`: ongoing / completed) |
+| GET · POST · PUT · DELETE | `/api/projects/:id` | 프로젝트 상세 / 등록 / 수정 / 삭제 — 분류는 `categories: ['web', 'ai']` (1개 이상), 첨부파일은 `attachmentIds: [id, …]` (순서대로) |
+| POST | `/api/attachments` | 첨부파일 업로드 (랩원 이상, 필드명 `file`) → `{ attachment: { id, name, size } }` |
+| GET | `/api/attachments/:id/download` | 첨부파일 다운로드 (원래 파일명으로 내려받기) |
 | GET | `/api/notices?q=&page=` · `/api/notices/:id` | 공지 목록 / 상세(+이전·다음 글) |
 | POST · PUT · DELETE | `/api/notices` · `/api/notices/:id` | 공지 작성 / 수정 / 삭제 (랩원: 본인 글, 관리자: 전체) |
 | GET | `/api/gallery?q=&page=` · `/api/gallery/:id` | 갤러리 목록(대표 사진·사진 수) / 상세(사진 전체) |

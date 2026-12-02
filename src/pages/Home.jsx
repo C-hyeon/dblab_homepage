@@ -5,7 +5,7 @@ import { FaArrowRight, FaGlobe, FaGamepad, FaRobot, FaDatabase, FaThumbtack } fr
 import useTitle from '../hooks/useTitle'
 import PROJECT_DATA from '../data/projects.json'
 import { api } from '../api/client'
-import { CATEGORY_LABEL, ICON_TO_CATEGORY, formatDate, formatPeriod } from '../constants/project'
+import { ICON_TO_CATEGORY, categoryLabels, formatDate, formatPeriod, mainCategory } from '../constants/project'
 import { AREAS } from '../constants/research'
 import CategoryIcon from '../components/CategoryIcon'
 import ResearchIcon from '../components/ResearchIcon'
@@ -236,12 +236,12 @@ export default function Home() {
                                     <li key={p.id}>
                                         <Link to={`/projects/${p.id}`}>
                                             <span className="home_project-thumb">
-                                                {p.thumbnail ? <img src={p.thumbnail} alt="" /> : <CategoryIcon category={p.category} />}
+                                                {p.thumbnail ? <img src={p.thumbnail} alt="" /> : <CategoryIcon category={mainCategory(p.categories)} />}
                                             </span>
                                             <span className="home_project-text">
                                                 <strong>{p.title}</strong>
                                                 <small>
-                                                    {CATEGORY_LABEL[p.category]}
+                                                    {categoryLabels(p.categories)}
                                                     {formatPeriod(p.startDate, p.endDate) && ` · ${formatPeriod(p.startDate, p.endDate)}`}
                                                 </small>
                                             </span>

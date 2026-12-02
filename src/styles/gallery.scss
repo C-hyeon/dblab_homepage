@@ -283,46 +283,7 @@
     }
 }
 
-/* ---------- 등록 / 수정 ---------- */
-.gallery-drop {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 32px 20px;
-    border: 2px dashed #c9d6e3;
-    border-radius: $radius;
-    background: #fafcfe;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color .2s ease, background .2s ease;
-
-    &:hover { border-color: $accent; }
-
-    &.is-dragging {
-        border-color: $accent;
-        background: $bg-accent;
-
-        .gallery-drop_icon { transform: translateY(-4px); color: $accent; }
-    }
-
-    &_icon {
-        font-size: 2.6rem;
-        color: #9fb4c8;
-        transition: transform .2s ease, color .2s ease;
-    }
-
-    &_text {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        margin: 0;
-
-        strong { color: $title; }
-        span { font-size: 0.85rem; color: #999; }
-    }
-}
-
+/* ---------- 등록 / 수정 (끌어다 놓기 영역은 ui.scss 의 .ui-drop) ---------- */
 .gallery-editor {
     &_count { margin-left: 6px; color: #999; font-weight: 400; }
 

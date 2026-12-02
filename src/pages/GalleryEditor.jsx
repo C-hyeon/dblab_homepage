@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FaChevronLeft, FaChevronRight, FaCloudUploadAlt, FaRedo, FaTimes } from 'react-icons/fa'
 import { api, uploadImageInfo } from '../api/client'
+import Dropzone from '../components/Dropzone'
 import useTitle from '../hooks/useTitle'
 import '../styles/gallery.scss'
 
@@ -28,10 +29,7 @@ export default function GalleryEditor() {
     const [notice, setNotice] = useState('')
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
-    const [dragging, setDragging] = useState(false)
 
-    const inputRef = useRef(null)
-    const dragDepth = useRef(0)
     const objectUrls = useRef(new Set())
     const itemsRef = useRef(items)
     useEffect(() => { itemsRef.current = items })
@@ -55,19 +53,6 @@ export default function GalleryEditor() {
     useEffect(() => {
         const urls = objectUrls.current
         return () => urls.forEach((u) => URL.revokeObjectURL(u))
-    }, [])
-
-    // 업로드 영역 밖에 파일을 떨어뜨려도 브라우저가 파일을 열어 페이지를 벗어나지 않도록
-    useEffect(() => {
-        const block = (e) => {
-            if (e.dataTransfer?.types?.includes('Files')) e.preventDefault()
-        }
-        window.addEventListener('dragover', block)
-        window.addEventListener('drop', block)
-        return () => {
-            window.removeEventListener('dragover', block)
-            window.removeEventListener('drop', block)
-        }
     }, [])
 
     const patch = (key, next) => setItems((list) => list.map((it) => (it.key === key ? { ...it, ...next } : it)))
@@ -94,9 +79,7 @@ export default function GalleryEditor() {
         await Promise.all(Array.from({ length: Math.min(CONCURRENCY, work.length) }, worker))
     }
 
-    function addFiles(fileList) {
-        const files = Array.from(fileList ?? [])
-        if (!files.length) return
+    function addFiles(files) {
         const skipped = []
         const room = MAX_PHOTOS - itemsRef.current.length
         const accepted = []
@@ -134,32 +117,6 @@ export default function GalleryEditor() {
             ;[next[i], next[j]] = [next[j], next[i]]
             return next
         })
-    }
-
-    /* ---------- 드래그 앤 드롭 ---------- */
-    const hasFiles = (e) => e.dataTransfer?.types?.includes('Files')
-    const onDragEnter = (e) => {
-        if (!hasFiles(e)) return
-        e.preventDefault()
-        dragDepth.current += 1
-        setDragging(true)
-    }
-    const onDragOver = (e) => {
-        if (!hasFiles(e)) return
-        e.preventDefault()
-        e.dataTransfer.dropEffect = 'copy'
-    }
-    const onDragLeave = (e) => {
-        if (!hasFiles(e)) return
-        dragDepth.current = Math.max(0, dragDepth.current - 1)
-        if (dragDepth.current === 0) setDragging(false)
-    }
-    const onDrop = (e) => {
-        if (!hasFiles(e)) return
-        e.preventDefault()
-        dragDepth.current = 0
-        setDragging(false)
-        addFiles(e.dataTransfer.files)
     }
 
     const uploading = items.some((it) => it.status === 'uploading')
@@ -214,42 +171,22 @@ export default function GalleryEditor() {
                 <div className="ui-field">
                     <span className="ui-label">사진 * <small className="gallery-editor_count">{items.length} / {MAX_PHOTOS}</small></span>
 
-                    <div
-                        className={`gallery-drop${dragging ? ' is-dragging' : ''}`}
-                        onDragEnter={onDragEnter}
-                        onDragOver={onDragOver}
-                        onDragLeave={onDragLeave}
-                        onDrop={onDrop}
-                        onClick={() => inputRef.current?.click()}
+                    <Dropzone
+                        className="ui-drop--box"
+                        multiple
+                        accept={ACCEPT.join(',')}
+                        disabled={items.length >= MAX_PHOTOS}
+                        label="사진 파일 선택"
+                        onFiles={addFiles}
                     >
-                        <FaCloudUploadAlt className="gallery-drop_icon" aria-hidden="true" />
-                        <p className="gallery-drop_text">
+                        <FaCloudUploadAlt className="ui-drop_icon" aria-hidden="true" />
+                        <p className="ui-drop_text">
                             <strong>사진을 여기로 끌어다 놓으세요</strong>
                             <span>또는</span>
                         </p>
-                        <button
-                            type="button"
-                            className="ui-btn ui-btn--ghost ui-btn--sm"
-                            onClick={(e) => {
-                                e.stopPropagation()
-                                inputRef.current?.click()
-                            }}
-                        >
-                            파일 선택
-                        </button>
+                        <span className="ui-btn ui-btn--ghost ui-btn--sm" aria-hidden="true">파일 선택</span>
                         <small className="ui-hint">jpg · png · gif · webp, 한 장당 {MAX_MB}MB 이하, 최대 {MAX_PHOTOS}장 · 여러 장 한 번에 선택 가능</small>
-                        <input
-                            ref={inputRef}
-                            type="file"
-                            accept={ACCEPT.join(',')}
-                            multiple
-                            hidden
-                            onChange={(e) => {
-                                addFiles(e.target.files)
-                                e.target.value = ''
-                            }}
-                        />
-                    </div>
+                    </Dropzone>
 
                     {notice && <p className="ui-error gallery-editor_notice">{notice}</p>}
 

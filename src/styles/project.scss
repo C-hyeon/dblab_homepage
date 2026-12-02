@@ -151,10 +151,19 @@
         opacity: .8;
     }
 
-    &_category {
+    // 썸네일 왼쪽 위 분류 배지 (여러 개면 나란히, 넘치면 줄바꿈)
+    &_categories {
         position: absolute;
         top: 12px;
         left: 12px;
+        right: 72px;            // 오른쪽 진행 상태 배지와 겹치지 않도록
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        pointer-events: none;
+    }
+
+    &_category {
         background: rgba(255, 255, 255, .92);
         box-shadow: $shadow-sm;
     }
@@ -226,6 +235,7 @@
         border-bottom: 1px solid $border;
     }
 
+    &_categories { display: flex; flex-wrap: wrap; gap: 6px; }
     &_category { font-size: 0.8rem; padding: 4px 12px; }
 
     &_title {
@@ -275,6 +285,23 @@
         word-break: break-word;
         line-height: 1.8;
         color: $text;
+    }
+
+    &_files {
+        margin-top: 32px;
+        padding-top: 20px;
+        border-top: 1px solid $border;
+
+        h2 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-size: 1.05rem;
+            color: $title;
+
+            svg { color: $accent; font-size: 0.9em; }
+        }
     }
 
     &_side {
@@ -398,6 +425,24 @@
     }
 
     &_content { min-height: 280px; }
+
+    // 분류 선택 (여러 개)
+    &_legend-hint { margin-left: 6px; color: #999; font-size: 0.8rem; font-weight: 400; }
+
+    &_categories {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    &_category {
+        position: relative;
+        user-select: none;
+
+        input { position: absolute; opacity: 0; pointer-events: none; }
+        &:has(input:focus-visible) { outline: 2px solid $accent; outline-offset: 2px; }
+        .editor_check { font-size: 0.75em; }
+    }
 }
 
 @media (max-width: $bp-md) {

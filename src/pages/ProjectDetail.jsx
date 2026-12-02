@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FaExternalLinkAlt, FaEye, FaGithub } from 'react-icons/fa'
+import { FaDownload, FaExternalLinkAlt, FaEye, FaGithub, FaPaperclip } from 'react-icons/fa'
 import { api } from '../api/client'
 import { CATEGORY_LABEL, DEFAULT_PHOTO, formatDate, formatPeriod, splitTags } from '../constants/project'
+import { attachmentUrl, formatSize } from '../constants/attachments'
 import CategoryIcon from '../components/CategoryIcon'
+import FileIcon from '../components/FileIcon'
 import useTitle from '../hooks/useTitle'
 import useAuth from '../hooks/useAuth'
 import '../styles/project.scss'
@@ -58,9 +60,13 @@ export default function ProjectDetail() {
             <Link className="ui-link project_back" to="/projects">← 프로젝트 목록</Link>
 
             <header className="project_header">
-                <Link to={`/projects?category=${project.category}`} className="ui-badge project_category">
-                    <CategoryIcon category={project.category} /> {CATEGORY_LABEL[project.category]}
-                </Link>
+                <div className="project_categories">
+                    {project.categories.map((c) => (
+                        <Link key={c} to={`/projects?category=${c}`} className="ui-badge project_category">
+                            <CategoryIcon category={c} /> {CATEGORY_LABEL[c]}
+                        </Link>
+                    ))}
+                </div>
                 <h1 className="project_title">{project.title}</h1>
                 {project.summary && <p className="project_summary">{project.summary}</p>}
                 <p className="project_byline">
@@ -90,6 +96,26 @@ export default function ProjectDetail() {
                         <div className="project_content">{project.content}</div>
                     ) : (
                         <p className="ui-empty">등록된 상세 내용이 없습니다.</p>
+                    )}
+
+                    {project.attachments?.length > 0 && (
+                        <section className="project_files" aria-labelledby="project-files-title">
+                            <h2 id="project-files-title">
+                                <FaPaperclip aria-hidden="true" /> 첨부파일 <span className="ui-count">{project.attachments.length}</span>
+                            </h2>
+                            <ul className="ui-files">
+                                {project.attachments.map((a) => (
+                                    <li key={a.id} className="ui-files_item">
+                                        <a className="ui-files_link" href={attachmentUrl(a.id)} download={a.name} title={`${a.name} 내려받기`}>
+                                            <FileIcon name={a.name} />
+                                            <span className="ui-files_name">{a.name}</span>
+                                            <span className="ui-files_size">{formatSize(a.size)}</span>
+                                            <FaDownload className="ui-files_download" aria-hidden="true" />
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
                     )}
                 </div>
 

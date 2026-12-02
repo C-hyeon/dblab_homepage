@@ -163,11 +163,13 @@ textarea.ui-input { resize: vertical; line-height: 1.6; }
 .ui-error   { color: $danger;  background: rgba($danger, .07); }
 .ui-success { color: $success; background: rgba($success, .08); }
 
-/* 이미지 업로드 */
+/* 이미지 업로드 (영역 전체에 이미지를 끌어다 놓을 수 있음 — .ui-drop 과 함께 사용) */
 .ui-image {
     display: flex;
     align-items: center;
     gap: 16px;
+
+    &.ui-drop { padding: 12px; border-radius: $radius-sm; }
 
     &_preview {
         flex-shrink: 0;
@@ -177,13 +179,17 @@ textarea.ui-input { resize: vertical; line-height: 1.6; }
 
         &--round  { width: 88px; height: 88px; border-radius: 50%; }
         &--square { width: 88px; height: 88px; border-radius: $radius-sm; }
-        &--wide   { width: 176px; height: 99px; border-radius: $radius-sm; }
+        &--wide   { width: 224px; height: 126px; border-radius: $radius-sm; }
         &--empty {
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            color: #aaa;
-            font-size: 0.85rem;
+            gap: 4px;
+            color: #aab6c3;
+            font-size: 0.8rem;
+
+            svg { font-size: 1.5rem; }
         }
     }
 
@@ -194,6 +200,220 @@ textarea.ui-input { resize: vertical; line-height: 1.6; }
         gap: 8px;
 
         .ui-hint { flex-basis: 100%; }
+    }
+}
+
+/* ---------- 파일 끌어다 놓기 영역 (Dropzone) ---------- */
+.ui-drop {
+    position: relative;
+    border: 2px dashed #c9d6e3;
+    border-radius: $radius;
+    background: #fafcfe;
+    transition: border-color .2s ease, background .2s ease;
+
+    &[role='button'] {
+        cursor: pointer;
+        &:hover { border-color: $accent; }
+        &:focus-visible { outline: 2px solid $accent; outline-offset: 2px; }
+    }
+
+    &.is-dragging {
+        border-color: $accent;
+        background: $bg-accent;
+        .ui-drop_icon { transform: translateY(-4px); color: $accent; }
+    }
+
+    &.is-disabled,
+    &.is-disabled[role='button'] {
+        cursor: not-allowed;
+        opacity: .6;
+        &:hover { border-color: #c9d6e3; }
+    }
+
+    // 가운데 정렬 상자형 (갤러리·첨부파일)
+    &--box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 32px 20px;
+        text-align: center;
+    }
+    &--compact { padding: 20px 16px; gap: 6px; }
+
+    &_icon {
+        font-size: 2.6rem;
+        color: #9fb4c8;
+        transition: transform .2s ease, color .2s ease;
+
+        .ui-drop--compact & { font-size: 1.6rem; }
+    }
+
+    &_text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+
+        strong { color: $title; }
+        span { font-size: 0.85rem; color: #999; }
+    }
+
+    // 끌고 있는 동안 영역 위에 안내 문구
+    &_overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: inherit;
+        background: rgba($bg-accent, .94);
+        color: $accent;
+        font-weight: 600;
+        pointer-events: none;
+    }
+}
+
+/* ---------- 첨부파일 목록 (작성 화면 · 상세 화면) ---------- */
+.ui-files {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+
+    &_count { margin-left: 6px; color: #999; font-weight: 400; }
+    &_notice { white-space: pre-line; }
+
+    &_item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 46px;
+        padding: 8px 12px;
+        overflow: hidden;
+        border: 1px solid $border;
+        border-radius: $radius-sm;
+        background: #fff;
+
+        &.is-uploading { background: $bg-soft; }
+        &.is-error { border-color: rgba($danger, .4); background: rgba($danger, .03); }
+    }
+
+    // 상세 화면: 한 줄 전체가 다운로드 링크
+    &_link {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        margin: -8px -12px;
+        padding: 8px 12px;
+        color: inherit;
+        text-decoration: none;
+        transition: background .2s ease;
+
+        &:hover { background: $bg-accent; }
+        &:hover .ui-files_name { color: $accent; text-decoration: underline; }
+        &:focus-visible { outline: 2px solid $accent; outline-offset: -2px; }
+    }
+
+    &_icon {
+        flex-shrink: 0;
+        font-size: 1.3rem;
+        color: #8a99a8;
+
+        &--pdf     { color: #d9534f; }
+        &--word    { color: #2b6cb0; }
+        &--sheet   { color: #2f855a; }
+        &--slide   { color: #dd6b20; }
+        &--archive { color: #8d6e63; }
+        &--image   { color: #805ad5; }
+        &--code    { color: $navy-2; }
+    }
+
+    &_name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.92rem;
+        color: $text;
+    }
+
+    &_size,
+    &_meta { flex-shrink: 0; font-size: 0.8rem; color: #999; }
+
+    &_status { flex-shrink: 0; font-size: 0.8rem; font-weight: 600; color: $accent; font-variant-numeric: tabular-nums; }
+
+    // 업로드 진행 막대 (항목 아래쪽)
+    &_bar {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        background: $accent;
+        transition: width .2s ease;
+    }
+
+    &_failed {
+        display: inline-flex;
+        flex-shrink: 1;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        max-width: 45%;
+        overflow: hidden;
+        color: $danger;
+        font-size: 0.8rem;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+
+        button {
+            display: inline-flex;
+            flex-shrink: 0;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 9px;
+            border: 1px solid rgba($danger, .4);
+            border-radius: 999px;
+            background: #fff;
+            color: $danger;
+            font: inherit;
+            cursor: pointer;
+        }
+    }
+
+    &_download { flex-shrink: 0; color: $muted; font-size: 0.9rem; }
+
+    &_tools {
+        display: inline-flex;
+        flex-shrink: 0;
+        gap: 2px;
+
+        button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: none;
+            color: #8a99a8;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: background .2s ease, color .2s ease;
+
+            &:hover:not(:disabled) { background: $bg-accent; color: $navy-2; }
+            &:disabled { opacity: .3; cursor: default; }
+            &.is-danger:hover:not(:disabled) { background: rgba($danger, .08); color: $danger; }
+            &:focus-visible { outline: 2px solid $accent; outline-offset: 1px; }
+        }
     }
 }
 
@@ -431,6 +651,8 @@ textarea.ui-input { resize: vertical; line-height: 1.6; }
 }
 
 @media (max-width: 640px) {
+    .ui-image { flex-direction: column; align-items: flex-start; }
+    .ui-files_size { display: none; }
     .ui-form_row,
     .ui-form_row--wide { grid-template-columns: 1fr; }
     .ui-panel { padding: 18px; }
