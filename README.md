@@ -89,12 +89,19 @@ members 테이블에서 이메일이 있고 계정이 연결되지 않은 멤버
   프로젝트에서 빼거나 프로젝트를 삭제하면 파일도 지워지고, 저장하지 않은 임시 파일은 하루 뒤 자동 정리됩니다.
   **백업 시 DB 와 함께 `server/storage/` 폴더도 백업하세요.**
 
+## 로그인 유지 시간
+
+- 로그인하면 **1시간** 동안 유지되며(`JWT_EXPIRES_IN`, 기본 `1h`), 시간이 지나면 알림 없이 로그아웃됩니다.
+- 헤더의 `MM:SS` 버튼에 남은 시간이 표시되고, 누르면 다시 1시간으로 초기화됩니다. (5분 이하로 남으면 빨간색)
+- 같은 브라우저의 다른 탭과 연장·로그아웃 상태가 함께 맞춰집니다.
+
 ## API 요약
 
 | Method | Path | 설명 |
 | --- | --- | --- |
 | POST | `/api/auth/signup` · `/login` · `/logout` | 회원가입 / 로그인 / 로그아웃 |
-| GET | `/api/auth/me` | 현재 로그인 사용자 |
+| GET | `/api/auth/me` | 현재 로그인 사용자 + 만료까지 남은 시간(`expiresIn`, ms) |
+| POST | `/api/auth/refresh` | 로그인 시간 연장 (지금부터 다시 1시간) |
 | GET | `/api/users/me/profile` | 프로필 (계정 + 멤버 + 내 프로젝트) |
 | PATCH | `/api/users/me` · `/api/users/me/password` | 회원정보 / 비밀번호 수정 |
 | DELETE | `/api/users/me` | 회원 탈퇴 |

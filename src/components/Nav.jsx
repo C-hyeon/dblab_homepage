@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { NAV, isGroupActive } from '../constants/navigation'
 import useAuth from '../hooks/useAuth'
+import SessionTimer from './SessionTimer'
 
 export default function Nav() {
     const { user, isAdmin, logout } = useAuth()
@@ -65,6 +66,7 @@ export default function Nav() {
                     {user ? (
                         <>
                             {isAdmin && <NavLink to="/admin">관리</NavLink>}
+                            <SessionTimer />
                             <NavLink to="/profile" className="nav_user">{user.name}님</NavLink>
                             <button type="button" className="nav_logout" onClick={handleLogout}>로그아웃</button>
                         </>
