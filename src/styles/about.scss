@@ -1,3 +1,5 @@
+@use 'tokens' as *;
+
 .googlemap {
     width: '100%'; 
     max-width: '720px';
@@ -21,6 +23,28 @@
         padding-left: 10px;
     }
     
+    // 포스터 전체를 버튼으로 감싸 클릭/키보드로 모집 안내 모달을 엽니다.
+    .recruit_poster {
+        display: block;
+        width: 100%;
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 0;
+        border: 0;
+        border-radius: 12px;
+        background: none;
+        cursor: zoom-in;
+
+        &:focus-visible { outline: 3px solid $accent; outline-offset: 4px; }
+    }
+
+    .recruit_hint {
+        margin: 12px 0 0;
+        text-align: center;
+        font-size: 0.85rem;
+        color: $muted;
+    }
+
     .recruit_image {
         display: block;
         width: 100%;
@@ -34,5 +58,86 @@
             transform: scale(1.02);
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
         }
+    }
+}
+
+/* ---------- 랩원 모집 안내 모달 (body 로 포털되므로 최상위에 둡니다) ---------- */
+.recruit-modal {
+    &_eyebrow {
+        margin: 0 0 10px;
+        font-size: 0.78rem;
+        font-weight: $font-weight-bold;
+        letter-spacing: .14em;
+        color: $accent;
+    }
+
+    &_intro {
+        padding: 14px 16px;
+        border-radius: $radius-sm;
+        background: $bg-accent;
+
+        p {
+            margin: 0;
+            color: $text;
+            line-height: 1.7;
+            word-break: keep-all;
+        }
+        p + p { margin-top: 4px; }
+    }
+
+    &_section {
+        margin-top: 22px;
+
+        h3 {
+            margin: 0 0 10px;
+            padding-left: 10px;
+            border-left: 4px solid $navy;
+            font-size: 1.02rem;
+            line-height: 1.2;
+            color: $navy;
+        }
+    }
+
+    &_list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 0.93rem;
+            color: $text-sub;
+            line-height: 1.6;
+            word-break: keep-all;
+            overflow-wrap: anywhere;   // 긴 오픈채팅 주소가 모달 밖으로 넘치지 않도록
+        }
+
+        a { color: $accent; }
+    }
+
+    &_check {
+        flex-shrink: 0;
+        margin-top: 0.3em;
+        color: $success;
+    }
+
+    &_footer {
+        display: flex;
+        justify-content: center;
+        margin-top: 28px;
+        padding-top: 20px;
+        border-top: 1px solid $border;
+    }
+
+    &_apply {
+        min-width: 180px;
+        padding: 12px 28px;
+        font-size: 1rem;
+        font-weight: 600;
     }
 }
