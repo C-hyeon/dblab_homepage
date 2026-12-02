@@ -24,8 +24,9 @@ export default function Login() {
         setError('')
         setSubmitting(true)
         try {
-            await login(form.email, form.password)
-            navigate(from, { replace: true })
+            const user = await login(form.email, form.password)
+            // 초기 비밀번호 계정은 비밀번호 변경 화면으로 먼저 이동
+            navigate(user.mustChangePassword ? '/profile/edit#password' : from, { replace: true })
         } catch (err) {
             setError(err.message)
             setSubmitting(false)

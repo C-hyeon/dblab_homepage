@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
+import useAuth from '../hooks/useAuth'
 import useTitle from '../hooks/useTitle'
 import '../styles/notice.scss'
 
-/** 공지사항 작성(/notices/new) · 수정(/notices/:id/edit) — 관리자 전용 */
+/** 공지사항 작성(/notices/new) · 수정(/notices/:id/edit) — 랩원 이상. 수정은 본인 글(관리자는 모든 글), 상단 고정은 관리자만 */
 export default function NoticeEditor() {
     const { id } = useParams()
     const isEdit = Boolean(id)
     useTitle(isEdit ? 'EDIT NOTICE | DATABASE LAB' : 'NEW NOTICE | DATABASE LAB')
     const navigate = useNavigate()
+    const { isAdmin } = useAuth()
 
     const [form, setForm] = useState(isEdit ? null : { title: '', content: '', isPinned: false })
     const [loadError, setLoadError] = useState('')
@@ -20,7 +22,10 @@ export default function NoticeEditor() {
         if (!isEdit) return
         const ctrl = new AbortController()
         api(`/notices/${id}`, { signal: ctrl.signal })
-            .then(({ notice }) => setForm({ title: notice.title, content: notice.content, isPinned: notice.isPinned }))
+            .then(({ notice }) => {
+                if (!notice.canEdit) throw new Error('본인이 작성한 글만 수정할 수 있습니다.')
+                setForm({ title: notice.title, content: notice.content, isPinned: notice.isPinned })
+            })
             .catch((err) => err.name !== 'AbortError' && setLoadError(err.message))
         return () => ctrl.abort()
     }, [id, isEdit])
@@ -64,14 +69,16 @@ export default function NoticeEditor() {
                         required
                     />
                 </label>
-                <label className="ui-field ui-field--check">
-                    <input
-                        type="checkbox"
-                        checked={form.isPinned}
-                        onChange={(e) => setForm((f) => ({ ...f, isPinned: e.target.checked }))}
-                    />
-                    <span>목록 상단에 고정</span>
-                </label>
+                {isAdmin && (
+                    <label className="ui-field ui-field--check">
+                        <input
+                            type="checkbox"
+                            checked={form.isPinned}
+                            onChange={(e) => setForm((f) => ({ ...f, isPinned: e.target.checked }))}
+                        />
+                        <span>목록 상단에 고정</span>
+                    </label>
+                )}
                 <label className="ui-field">
                     <span className="ui-label">내용 *</span>
                     <textarea

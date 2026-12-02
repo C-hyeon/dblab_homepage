@@ -28,5 +28,3 @@ src/data/*
 
 # server
 server/.env
-server/uploads/*
-!server/uploads/.gitkeep

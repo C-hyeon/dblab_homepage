@@ -1,21 +1,32 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion as Motion } from 'framer-motion'
 import { FaTimes } from 'react-icons/fa'
 
+// 모달 위에 모달(예: 정보 수정 → 사진 자르기)이 열릴 때 ESC 가 맨 위 모달만 닫도록 열린 순서를 기억합니다.
+const openStack = []
+
 /** 공용 모달 (ESC/배경 클릭으로 닫기, 열려 있는 동안 스크롤 잠금) */
-export default function Modal({ open, onClose, title, children, wide = false }) {
+export default function Modal({ open, onClose, title, children, wide = false, className = '' }) {
+    const onCloseRef = useRef(onClose)
+    useEffect(() => { onCloseRef.current = onClose })
+
     useEffect(() => {
         if (!open) return
-        const onKey = (e) => e.key === 'Escape' && onClose()
+        const token = {}
+        openStack.push(token)
+        const onKey = (e) => {
+            if (e.key === 'Escape' && openStack.at(-1) === token) onCloseRef.current()
+        }
         const prevOverflow = document.body.style.overflow
         document.body.style.overflow = 'hidden'
         window.addEventListener('keydown', onKey)
         return () => {
+            openStack.splice(openStack.indexOf(token), 1)
             document.body.style.overflow = prevOverflow
             window.removeEventListener('keydown', onKey)
         }
-    }, [open, onClose])
+    }, [open])
 
     return createPortal(
         <AnimatePresence>
@@ -28,7 +39,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
                     onMouseDown={(e) => e.target === e.currentTarget && onClose()}
                 >
                     <Motion.div
-                        className={`ui-modal${wide ? ' ui-modal--wide' : ''}`}
+                        className={`ui-modal${wide ? ' ui-modal--wide' : ''}${className ? ` ${className}` : ''}`}
                         role="dialog"
                         aria-modal="true"
                         aria-label={title}

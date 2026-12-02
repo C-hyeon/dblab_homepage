@@ -19,7 +19,7 @@
 | 서버 | Node.js + Express 5 (JWT httpOnly 쿠키 인증) | `server/` |
 | 데이터베이스 | MySQL 8 | `server/db/schema.sql` |
 
-개발 중에는 Vite(3000)가 `/api`, `/uploads` 요청을 Express(4000)로 프록시합니다.
+개발 중에는 Vite(3000)가 `/api` 요청을 Express(4000)로 프록시합니다.
 
 ## 처음 실행하기
 
@@ -44,19 +44,33 @@ npm run dev:all
 
 ## 권한
 
-| 기능 | 비회원 | 사용자(user) | 관리자(admin) |
+| 기능 | 비로그인 · 방문자(visitor) | 랩원(member) | 관리자(admin) |
 | --- | :---: | :---: | :---: |
-| 멤버·프로젝트 보기 | ✔ | ✔ | ✔ |
-| 자기 멤버 정보 수정 (사진, 소개, 관심 분야, GitHub) | | ✔ | ✔ |
+| 구성원·프로젝트·공지사항 보기 | ✔ | ✔ | ✔ |
+| 자기 계정 관리 (이름·비밀번호 변경, 탈퇴) | 방문자만 | ✔ | ✔ |
+| 자기 멤버 정보 수정 (사진, 소개, 관심 분야, GitHub) | | 본인 | 전체 |
 | 프로젝트 등록 | | ✔ | ✔ |
 | 프로젝트 수정 | | 작성자·참여 멤버 | 전체 |
 | 프로젝트 삭제 | | 작성자 | 전체 |
+| 공지사항 작성 | | ✔ | ✔ |
+| 공지사항 수정·삭제 | | 본인 글 | 전체 |
+| 공지 상단 고정 | | | ✔ |
 | 멤버 추가·삭제, 직책·공개 여부 변경, 계정 연결 | | | ✔ |
 | 회원 권한 변경·삭제 | | | ✔ |
-| 공지사항 작성·수정·삭제 | | | ✔ |
 
-회원가입 시 이메일이 기존 멤버의 이메일과 같으면 해당 멤버 프로필과 자동으로 연결됩니다.
-그 외에는 관리자 페이지 → 멤버 관리에서 계정을 연결할 수 있습니다.
+- 회원가입하면 **방문자**로 시작합니다. 랩원이 가입했다면 관리자 페이지에서 권한을 **랩원**으로 바꿔주세요.
+- 회원가입 시 이메일이 기존 멤버의 이메일과 같으면 해당 멤버 프로필과 자동으로 연결됩니다.
+  (방문자는 연결돼 있어도 수정할 수 없고, 랩원 권한을 받으면 바로 수정할 수 있습니다)
+
+### 랩원 계정 일괄 생성
+
+```bash
+npm run db:member-accounts            # 초기 비밀번호 1234
+npm run db:member-accounts -- 임시비번  # 초기 비밀번호 지정
+```
+
+members 테이블에서 이메일이 있고 계정이 연결되지 않은 멤버마다 같은 이메일로 **랩원** 계정을 만들고 연결합니다.
+이렇게 만든 계정은 **초기 비밀번호를 바꾸기 전까지 읽기만 가능**하며, 로그인하면 비밀번호 변경 화면으로 이동합니다.
 
 ## DB 구조
 
@@ -65,6 +79,10 @@ npm run dev:all
 - `projects` — 프로젝트 게시글 (`category`: web, game, ai, database, etc)
 - `project_members` — 프로젝트 ↔ 참여 멤버 (N:M)
 - `notices` — 공지사항 (`is_pinned` 상단 고정)
+- `images` — 업로드 이미지 (MEDIUMBLOB). 업로드 시 `sharp` 로 프로필 400×400 / 대표 이미지 최대 1280px webp 로 줄여 저장하고,
+  `members.photo`·`projects.thumbnail` 에는 `/api/images/:id` 주소를 저장합니다.
+  사진을 바꾸거나 삭제하면 이전 이미지도 지워지고, 업로드만 하고 저장하지 않은 이미지는 하루 뒤 자동 정리됩니다.
+  기본 프로필 이미지 등 고정 이미지는 `public/images` 에 둡니다. DB 백업 하나로 사진까지 함께 백업됩니다.
 
 ## API 요약
 
@@ -82,7 +100,8 @@ npm run dev:all
 | GET · POST · PUT · DELETE | `/api/projects/:id` | 프로젝트 상세 / 등록 / 수정 / 삭제 |
 | GET | `/api/notices?q=&page=` · `/api/notices/:id` | 공지 목록 / 상세(+이전·다음 글) |
 | POST · PUT · DELETE | `/api/notices` · `/api/notices/:id` | 공지 작성 / 수정 / 삭제 (관리자) |
-| POST | `/api/uploads` | 이미지 업로드 (5MB, jpg·png·gif·webp) |
+| POST | `/api/uploads?purpose=profile\|thumbnail` | 이미지 업로드 (10MB, jpg·png·gif·webp) → 크기 축소·webp 변환 후 DB 저장 |
+| GET | `/api/images/:id` | DB 이미지 조회 (1년 브라우저 캐시, ETag) |
 | GET · PATCH · DELETE | `/api/admin/users…` | 회원 목록 / 권한 변경 / 삭제 (관리자) |
 
 ## 배포

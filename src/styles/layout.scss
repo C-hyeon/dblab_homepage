@@ -128,6 +128,23 @@
     .nav_sub { display: none; }
 }
 
+/* 초기 비밀번호 안내 (헤더 바로 아래) */
+.password-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 16px;
+    padding: 10px 24px;
+    background: #fff8e6;
+    border-bottom: 1px solid #f3dfa8;
+    color: #7a5a00;
+    font-size: 0.9rem;
+    text-align: center;
+
+    p { margin: 0; }
+}
+
 .layout {
     display: flex;
     flex-direction: column;

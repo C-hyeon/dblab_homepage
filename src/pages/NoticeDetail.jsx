@@ -10,13 +10,15 @@ import '../styles/notice.scss'
 export default function NoticeDetail() {
     const { id } = useParams()
     const navigate = useNavigate()
-    const { isAdmin } = useAuth()
+    const { user, loading: authLoading } = useAuth()
     const [data, setData] = useState(null)
     const [error, setError] = useState('')
 
     useTitle(data ? `${data.notice.title} | DATABASE LAB` : 'NOTICE | DATABASE LAB')
 
+    // 로그인 확인이 끝난 뒤 조회해야 수정 권한(canEdit)이 정확하고, 조회수도 한 번만 올라갑니다.
     useEffect(() => {
+        if (authLoading) return
         const ctrl = new AbortController()
         setData(null)
         setError('')
@@ -24,7 +26,7 @@ export default function NoticeDetail() {
             .then(setData)
             .catch((err) => err.name !== 'AbortError' && setError(err.message))
         return () => ctrl.abort()
-    }, [id])
+    }, [id, user?.id, authLoading])
 
     async function handleDelete() {
         if (!window.confirm('이 공지사항을 삭제하시겠습니까?')) return
@@ -79,11 +81,9 @@ export default function NoticeDetail() {
 
             <div className="notice_actions">
                 <Link to="/notices" className="ui-btn ui-btn--ghost">목록</Link>
-                {isAdmin && (
-                    <>
-                        <Link to={`/notices/${notice.id}/edit`} className="ui-btn">수정</Link>
-                        <button type="button" className="ui-btn ui-btn--danger" onClick={handleDelete}>삭제</button>
-                    </>
+                {notice.canEdit && <Link to={`/notices/${notice.id}/edit`} className="ui-btn">수정</Link>}
+                {notice.canDelete && (
+                    <button type="button" className="ui-btn ui-btn--danger" onClick={handleDelete}>삭제</button>
                 )}
             </div>
         </article>

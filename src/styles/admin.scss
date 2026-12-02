@@ -58,6 +58,21 @@
     }
 
     &_me { margin-left: 6px; }
+    &_badge-warn { margin-left: 6px; background: #fff3d6; color: #8a6100; }
+
+    // 권한 설명 (회원 관리 탭 상단)
+    &_roles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 20px;
+        margin: 0 0 6px;
+        padding: 0;
+        list-style: none;
+        font-size: 0.88rem;
+        color: $text-sub;
+
+        strong { margin-right: 4px; color: $title; }
+    }
 
     &_member {
         display: inline-flex;

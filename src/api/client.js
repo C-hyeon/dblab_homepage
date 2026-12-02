@@ -41,10 +41,11 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
     return data
 }
 
-export async function uploadImage(file) {
+/** 이미지 업로드 → 서버에서 크기를 줄여 DB 에 저장하고 '/api/images/:id' 주소를 돌려줍니다. */
+export async function uploadImage(file, purpose = 'profile') {
     const fd = new FormData()
     fd.append('image', file)
-    const { url } = await api('/uploads', { method: 'POST', body: fd })
+    const { url } = await api(`/uploads${toQuery({ purpose })}`, { method: 'POST', body: fd })
     return url
 }
 

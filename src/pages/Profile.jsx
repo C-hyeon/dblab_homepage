@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { FaGithub, FaPen, FaPlus } from 'react-icons/fa'
 import { api } from '../api/client'
 import { CATEGORY_LABEL, DEFAULT_PHOTO, formatDate, formatPeriod } from '../constants/project'
+import { ROLE_LABEL } from '../constants/roles'
 import CategoryIcon from '../components/CategoryIcon'
 import MemberEditModal from '../components/MemberEditModal'
 import useAuth from '../hooks/useAuth'
@@ -11,7 +12,7 @@ import '../styles/profile.scss'
 
 export default function Profile() {
     useTitle('PROFILE | DATABASE LAB')
-    const { isAdmin } = useAuth()
+    const { isAdmin, isMember } = useAuth()
     const [data, setData] = useState(null)
     const [error, setError] = useState('')
     const [editing, setEditing] = useState(false)
@@ -51,7 +52,7 @@ export default function Profile() {
                         <dt>권한</dt>
                         <dd>
                             <span className={`ui-badge${user.role === 'admin' ? ' ui-badge--admin' : ''}`}>
-                                {user.role === 'admin' ? '관리자' : '사용자'}
+                                {ROLE_LABEL[user.role] ?? user.role}
                             </span>
                             {isAdmin && <Link className="ui-link profile_admin-link" to="/admin">관리자 페이지 →</Link>}
                         </dd>
@@ -63,7 +64,7 @@ export default function Profile() {
                 <article className="ui-panel">
                     <header className="ui-panel_header">
                         <h2>멤버 정보</h2>
-                        {member && (
+                        {member && isMember && (
                             <button type="button" className="ui-btn ui-btn--sm" onClick={() => setEditing(true)}>
                                 <FaPen /> 수정
                             </button>

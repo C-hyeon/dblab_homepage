@@ -11,7 +11,7 @@ import '../styles/project.scss'
 
 export default function Projects() {
     useTitle('PROJECT | DATABASE LAB')
-    const { user } = useAuth()
+    const { isMember } = useAuth()
     const [params, setParams] = useSearchParams()
 
     const category = params.get('category') || ''
@@ -66,7 +66,7 @@ export default function Projects() {
         <section className="board">
             <div className="board_heading">
                 <h1>프로젝트</h1>
-                {user && (
+                {isMember && (
                     <Link to="/projects/new" className="ui-btn"><FaPlus /> 프로젝트 등록</Link>
                 )}
             </div>

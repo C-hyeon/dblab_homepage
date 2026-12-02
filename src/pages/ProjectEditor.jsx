@@ -168,6 +168,7 @@ export default function ProjectEditor() {
                     value={form.thumbnail}
                     onChange={(url) => setForm((f) => ({ ...f, thumbnail: url }))}
                     shape="wide"
+                    purpose="thumbnail"
                 />
 
                 <fieldset className="ui-field editor_members">

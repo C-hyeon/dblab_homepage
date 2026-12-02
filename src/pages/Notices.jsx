@@ -12,7 +12,7 @@ const LIMIT = 10
 
 export default function Notices() {
     useTitle('NOTICE | DATABASE LAB')
-    const { isAdmin } = useAuth()
+    const { isMember } = useAuth()
     const [params, setParams] = useSearchParams()
     const q = params.get('q') || ''
     const page = Number(params.get('page')) || 1
@@ -44,7 +44,7 @@ export default function Notices() {
                     <h1>공지사항</h1>
                     <p className="notice_desc">연구실 소식과 안내 사항을 알려드립니다.</p>
                 </div>
-                {isAdmin && <Link to="/notices/new" className="ui-btn"><FaPen /> 글쓰기</Link>}
+                {isMember && <Link to="/notices/new" className="ui-btn"><FaPen /> 글쓰기</Link>}
             </div>
 
             <div className="notice_toolbar">

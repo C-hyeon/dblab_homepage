@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { FaPen, FaPlus, FaTrash } from 'react-icons/fa'
 import { api } from '../api/client'
 import { DEFAULT_PHOTO, formatDate } from '../constants/project'
+import { ROLES } from '../constants/roles'
 import MemberEditModal from '../components/MemberEditModal'
 import useAuth from '../hooks/useAuth'
 import useTitle from '../hooks/useTitle'
@@ -99,9 +100,12 @@ export default function Admin() {
 
             {tab === 'users' ? (
                 <div className="ui-panel admin_panel">
-                    <p className="ui-hint">
-                        관리자는 멤버·프로젝트를 모두 관리할 수 있고, 사용자는 본인 멤버 정보와 본인 프로젝트만 수정할 수 있습니다.
-                    </p>
+                    <ul className="admin_roles">
+                        {ROLES.map((r) => (
+                            <li key={r.value}><strong>{r.label}</strong> {r.desc}</li>
+                        ))}
+                    </ul>
+                    <p className="ui-hint">회원가입하면 방문자로 시작합니다. 랩원이 가입했다면 권한을 랩원으로 바꿔주세요.</p>
                     <div className="admin_table-wrap">
                         <table className="admin_table">
                             <thead>
@@ -118,7 +122,10 @@ export default function Admin() {
                                 {users.map((u) => (
                                     <tr key={u.id}>
                                         <td>{u.name}{u.id === me.id && <span className="ui-badge admin_me">나</span>}</td>
-                                        <td>{u.email}</td>
+                                        <td>
+                                            {u.email}
+                                            {u.mustChangePassword && <span className="ui-badge admin_badge-warn" title="아직 초기 비밀번호를 바꾸지 않았습니다">초기 비밀번호</span>}
+                                        </td>
                                         <td>
                                             <select
                                                 className="ui-input ui-input--sm"
@@ -126,8 +133,7 @@ export default function Admin() {
                                                 disabled={u.id === me.id}
                                                 onChange={(e) => changeRole(u, e.target.value)}
                                             >
-                                                <option value="user">사용자</option>
-                                                <option value="admin">관리자</option>
+                                                {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                                             </select>
                                         </td>
                                         <td>{u.memberName ?? <span className="ui-hint">-</span>}</td>

@@ -17,8 +17,13 @@ export default function ProfileEdit() {
                 <Link to="/profile" className="ui-link">← 프로필로</Link>
             </div>
 
+            {user.mustChangePassword && (
+                <p className="ui-error profile_notice">
+                    초기 비밀번호를 사용 중입니다. 아래에서 비밀번호를 변경해야 글 작성·수정 기능을 이용할 수 있습니다.
+                </p>
+            )}
             <BasicInfoForm user={user} onSaved={setUser} />
-            <PasswordForm />
+            <PasswordForm onChanged={setUser} />
             <WithdrawForm
                 onDone={() => {
                     navigate('/', { replace: true })
@@ -80,7 +85,7 @@ function BasicInfoForm({ user, onSaved }) {
     )
 }
 
-function PasswordForm() {
+function PasswordForm({ onChanged }) {
     const empty = { currentPassword: '', newPassword: '', confirm: '' }
     const [form, setForm] = useState(empty)
     const [state, run] = useSubmit()
@@ -90,16 +95,17 @@ function PasswordForm() {
         e.preventDefault()
         const ok = await run(async () => {
             if (form.newPassword !== form.confirm) throw new Error('새 비밀번호가 일치하지 않습니다.')
-            await api('/users/me/password', {
+            const { user } = await api('/users/me/password', {
                 method: 'PATCH',
                 body: { currentPassword: form.currentPassword, newPassword: form.newPassword },
             })
+            onChanged(user)
         }, '비밀번호가 변경되었습니다.')
         if (ok) setForm(empty)
     }
 
     return (
-        <form className="ui-panel ui-form" onSubmit={handleSubmit}>
+        <form className="ui-panel ui-form" id="password" onSubmit={handleSubmit}>
             <h2>비밀번호 변경</h2>
             <label className="ui-field">
                 <span className="ui-label">현재 비밀번호</span>

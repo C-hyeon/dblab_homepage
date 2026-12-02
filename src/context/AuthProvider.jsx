@@ -42,7 +42,18 @@ export default function AuthProvider({ children }) {
     }, [])
 
     const value = useMemo(
-        () => ({ user, loading, isAdmin: user?.role === 'admin', login, signup, logout, refresh, setUser }),
+        () => ({
+            user,
+            loading,
+            isAdmin: user?.role === 'admin',
+            // 글·프로젝트를 쓸 수 있는 권한 (랩원 이상). 방문자는 비로그인과 같이 읽기만 가능
+            isMember: user?.role === 'member' || user?.role === 'admin',
+            login,
+            signup,
+            logout,
+            refresh,
+            setUser,
+        }),
         [user, loading, login, signup, logout, refresh],
     )
 

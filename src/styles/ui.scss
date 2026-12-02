@@ -394,6 +394,42 @@ textarea.ui-input { resize: vertical; line-height: 1.6; }
     &_body { padding: 24px; }
 }
 
+/* ---------- 사진 자르기 (프로필 업로드) ---------- */
+.ui-crop {
+    &_area {
+        position: relative;
+        height: min(360px, 60vh);
+        overflow: hidden;
+        border-radius: $radius-sm;
+        background: #1f2933;   // 사진 밖 영역이 잘 구분되도록 어두운 배경
+
+        // 선택 영역 바깥을 어둡게, 테두리는 흰색
+        .reactEasyCrop_CropArea { border: 2px solid rgba(255, 255, 255, .9); }
+    }
+
+    &_zoom {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 16px;
+
+        input[type='range'] {
+            flex: 1;
+            accent-color: $navy-2;
+            cursor: pointer;
+        }
+    }
+
+    &_hint { display: block; margin: 8px 0 0; text-align: center; }
+
+    &_actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 20px;
+    }
+}
+
 @media (max-width: 640px) {
     .ui-form_row,
     .ui-form_row--wide { grid-template-columns: 1fr; }

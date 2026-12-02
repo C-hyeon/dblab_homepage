@@ -74,6 +74,7 @@ function MemberForm({ member, isNew, adminMode, onClose, onSaved }) {
                 value={form.photo}
                 fallback={DEFAULT_PHOTO}
                 shape="round"
+                purpose="profile"
                 onChange={(url) => setForm((f) => ({ ...f, photo: url }))}
             />
 

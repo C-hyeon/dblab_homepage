@@ -14,7 +14,7 @@ const ALUMNI = '졸업생'
 
 export default function Members() {
     useTitle('MEMBER | DATABASE LAB')
-    const { user, isAdmin } = useAuth()
+    const { user, isAdmin, isMember } = useAuth()
 
     const [members, setMembers] = useState([])
     const [status, setStatus] = useState('loading') // loading | ready | error
@@ -37,7 +37,8 @@ export default function Members() {
         load()
     }, [load])
 
-    const canEdit = (m) => Boolean(user) && (isAdmin || m.userId === user.id)
+    // 관리자는 모든 멤버, 랩원은 본인 멤버 정보만 수정 (방문자는 불가)
+    const canEdit = (m) => isAdmin || (isMember && m.userId === user.id)
     const myMember = user ? members.find((m) => m.userId === user.id) : null
     const current = members.filter((m) => m.position !== ALUMNI)
     const alumni = members.filter((m) => m.position === ALUMNI)

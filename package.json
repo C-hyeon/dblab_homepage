@@ -12,13 +12,15 @@
     "start": "npm --prefix server start",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "db:member-accounts": "npm --prefix server run db:member-accounts --"
   },
   "dependencies": {
     "framer-motion": "^12.23.24",
     "pretendard": "^1.3.9",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
+    "react-easy-crop": "6.2.5",
     "react-icons": "^5.5.0",
     "react-router-dom": "^7.9.3"
   },

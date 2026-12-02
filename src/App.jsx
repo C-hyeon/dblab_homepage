@@ -33,14 +33,14 @@ export default function App() {
         <Route path="/profile/edit" element={<RequireAuth><ProfileEdit /></RequireAuth>} />
 
         <Route path="/projects" element={<Projects />} />
-        <Route path="/projects/new" element={<RequireAuth><ProjectEditor /></RequireAuth>} />
+        <Route path="/projects/new" element={<RequireAuth member><ProjectEditor /></RequireAuth>} />
         <Route path="/projects/:id" element={<ProjectDetail />} />
-        <Route path="/projects/:id/edit" element={<RequireAuth><ProjectEditor /></RequireAuth>} />
+        <Route path="/projects/:id/edit" element={<RequireAuth member><ProjectEditor /></RequireAuth>} />
 
         <Route path="/notices" element={<Notices />} />
-        <Route path="/notices/new" element={<RequireAuth admin><NoticeEditor /></RequireAuth>} />
+        <Route path="/notices/new" element={<RequireAuth member><NoticeEditor /></RequireAuth>} />
         <Route path="/notices/:id" element={<NoticeDetail />} />
-        <Route path="/notices/:id/edit" element={<RequireAuth admin><NoticeEditor /></RequireAuth>} />
+        <Route path="/notices/:id/edit" element={<RequireAuth member><NoticeEditor /></RequireAuth>} />
 
         <Route path="/admin" element={<RequireAuth admin><Admin /></RequireAuth>} />
         <Route path="*" element={<NotFound />} />
