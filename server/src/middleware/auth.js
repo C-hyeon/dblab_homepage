@@ -12,13 +12,26 @@ const cookieOptions = () => ({
     path: '/',
 })
 
+/** 현재 설정(JWT_EXPIRES_IN)의 토큰 유효 기간 (초). '1h' 같은 문자열을 jsonwebtoken 과 같은 방식으로 해석 */
+let lifetime
+const tokenLifetime = () => {
+    if (lifetime === undefined) {
+        const { iat, exp } = jwt.decode(jwt.sign({}, 'lifetime-probe', { expiresIn: env.jwt.expiresIn }))
+        lifetime = exp - iat
+    }
+    return lifetime
+}
+
+/** 만료 시각(초 단위 exp)까지 남은 시간 (ms) */
+export const remainingMs = (exp) => Math.max(0, exp * 1000 - Date.now())
+
+/** 새 토큰을 쿠키로 발급하고, 만료까지 남은 시간(ms)을 돌려줍니다. */
 export function issueToken(res, userId) {
     const token = jwt.sign({ sub: String(userId) }, env.jwt.secret, { expiresIn: env.jwt.expiresIn })
-    const decoded = jwt.decode(token)
-    res.cookie(AUTH_COOKIE, token, {
-        ...cookieOptions(),
-        maxAge: decoded.exp * 1000 - Date.now(),
-    })
+    const { exp } = jwt.decode(token)
+    const expiresIn = remainingMs(exp)
+    res.cookie(AUTH_COOKIE, token, { ...cookieOptions(), maxAge: expiresIn })
+    return expiresIn
 }
 
 export function clearToken(res) {
@@ -31,6 +44,7 @@ export function clearToken(res) {
  */
 export async function authenticate(req, res, next) {
     req.user = null
+    req.tokenExp = null
     const token = req.cookies?.[AUTH_COOKIE]
     if (!token) return next()
 
@@ -41,9 +55,15 @@ export async function authenticate(req, res, next) {
         clearToken(res)
         return next()
     }
+    // 유지 시간을 줄인 경우(예: 7일 → 1시간) 이전 설정으로 발급된 긴 토큰은 무효 처리 → 다시 로그인
+    if (payload.exp - payload.iat > tokenLifetime()) {
+        clearToken(res)
+        return next()
+    }
 
     req.user = await findPublicUser(Number(payload.sub))
-    if (!req.user) clearToken(res)
+    if (req.user) req.tokenExp = payload.exp
+    else clearToken(res)
     next()
 }
 
@@ -78,7 +98,7 @@ export function requireAdmin(req, res, next) {
 
 // 기본 비밀번호를 바꾸기 전에는 비밀번호 변경·로그아웃 외의 쓰기 요청을 막습니다.
 const PASSWORD_CHANGE_ALLOWED = new Set([
-    '/api/users/me/password', '/api/auth/login', '/api/auth/logout', '/api/auth/signup',
+    '/api/users/me/password', '/api/auth/login', '/api/auth/logout', '/api/auth/signup', '/api/auth/refresh',
 ])
 
 export function requirePasswordChanged(req, res, next) {

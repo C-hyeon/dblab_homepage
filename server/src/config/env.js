@@ -40,6 +40,7 @@ export const env = {
     attachmentDir: path.resolve(serverRoot, process.env.ATTACHMENT_DIR || 'storage/attachments'),
     jwt: {
         get secret() { return required('JWT_SECRET') },
-        expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+        // 로그인 유지 시간. 헤더의 남은 시간 버튼(POST /api/auth/refresh)으로 다시 이 시간만큼 연장합니다.
+        expiresIn: process.env.JWT_EXPIRES_IN || '1h',
     },
 }
