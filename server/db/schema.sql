@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS images (
     id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
     uploader_id INT UNSIGNED NULL,
-    purpose     ENUM('profile', 'thumbnail') NOT NULL,
+    purpose     ENUM('profile', 'thumbnail', 'gallery') NOT NULL,
+    variant_of  INT UNSIGNED NULL,            -- 축소본(갤러리 목록용)이면 원본 이미지 id. 원본을 지우면 함께 삭제
     mime        VARCHAR(30)  NOT NULL,
     width       SMALLINT UNSIGNED NOT NULL,
     height      SMALLINT UNSIGNED NOT NULL,
@@ -35,7 +36,9 @@ CREATE TABLE IF NOT EXISTS images (
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_images_created (created_at),
-    CONSTRAINT fk_images_uploader FOREIGN KEY (uploader_id) REFERENCES users (id) ON DELETE SET NULL
+    KEY idx_images_variant (variant_of),
+    CONSTRAINT fk_images_uploader FOREIGN KEY (uploader_id) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_images_variant FOREIGN KEY (variant_of) REFERENCES images (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 멤버 페이지에 노출되는 연구실 멤버 프로필.
@@ -106,4 +109,29 @@ CREATE TABLE IF NOT EXISTS notices (
     PRIMARY KEY (id),
     KEY idx_notices_list (is_pinned, created_at),
     CONSTRAINT fk_notices_author FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 갤러리 (랩실 생활 사진 앨범). 게시글 하나에 사진 여러 장, 첫 번째 사진이 대표 이미지입니다.
+CREATE TABLE IF NOT EXISTS gallery_posts (
+    id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    title       VARCHAR(200) NOT NULL,
+    author_id   INT UNSIGNED NULL,
+    view_count  INT UNSIGNED NOT NULL DEFAULT 0,
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_gallery_created (created_at),
+    CONSTRAINT fk_gallery_author FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS gallery_photos (
+    id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    post_id     INT UNSIGNED NOT NULL,
+    image_id    INT UNSIGNED NOT NULL,     -- images.id (원본). 목록용 축소본은 images.variant_of 로 찾습니다.
+    sort_order  SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_gallery_image (image_id),
+    KEY idx_gallery_photos_post (post_id, sort_order),
+    CONSTRAINT fk_gallery_photos_post FOREIGN KEY (post_id) REFERENCES gallery_posts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_gallery_photos_image FOREIGN KEY (image_id) REFERENCES images (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

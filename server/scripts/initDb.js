@@ -56,6 +56,20 @@ async function migrate(db, database) {
         console.log(`✔ 권한 3단계로 변경 (user → visitor ${r.affectedRows}명)`)
     }
 
+    // 갤러리 추가: images.purpose 에 gallery, 축소본 연결용 variant_of
+    const purposeType = await column('images', 'purpose')
+    if (purposeType && !purposeType.includes("'gallery'")) {
+        await db.query("ALTER TABLE images MODIFY purpose ENUM('profile', 'thumbnail', 'gallery') NOT NULL")
+        console.log('✔ images.purpose 에 gallery 추가')
+    }
+    if (purposeType && !(await column('images', 'variant_of'))) {
+        await db.query(`ALTER TABLE images
+            ADD COLUMN variant_of INT UNSIGNED NULL AFTER purpose,
+            ADD KEY idx_images_variant (variant_of),
+            ADD CONSTRAINT fk_images_variant FOREIGN KEY (variant_of) REFERENCES images (id) ON DELETE CASCADE`)
+        console.log('✔ images.variant_of 컬럼 추가')
+    }
+
     if (!(await column('users', 'must_change_password'))) {
         await db.query('ALTER TABLE users ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0 AFTER role')
         console.log('✔ users.must_change_password 컬럼 추가')

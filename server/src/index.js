@@ -16,6 +16,7 @@ import adminRouter from './routes/admin.js'
 import uploadsRouter from './routes/uploads.js'
 import imagesRouter from './routes/images.js'
 import noticesRouter from './routes/notices.js'
+import galleryRouter from './routes/gallery.js'
 
 // 시작 시 JWT_SECRET 누락을 바로 알려줍니다.
 void env.jwt.secret
@@ -40,6 +41,7 @@ app.use('/api/projects', projectsRouter)
 app.use('/api/admin', adminRouter)
 app.use('/api/uploads', uploadsRouter)
 app.use('/api/notices', noticesRouter)
+app.use('/api/gallery', galleryRouter)
 app.use('/api', (req, res) => res.status(404).json({ message: '요청한 API를 찾을 수 없습니다.' }))
 
 // 운영 환경: 빌드된 React 앱(dist)을 함께 서빙합니다.
