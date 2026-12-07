@@ -4,7 +4,7 @@
 -- 회원 계정 (로그인 단위). role 로 권한을 구분합니다.
 --   admin   : 모든 정보 생성·수정·삭제 (마스터 관리자)
 --   member  : 랩원·졸업생. 본인 멤버 정보·프로젝트·게시글만 생성·수정·삭제
---   visitor : 방문자(회원가입 기본값). 읽기만 가능 — 비로그인과 동일
+--   visitor : 방문자(회원가입 기본값). 게시글은 읽기만 가능, 댓글·좋아요·스크랩은 가능
 -- must_change_password : 기본 비밀번호로 만든 계정. 비밀번호를 바꾸기 전에는 쓰기 요청이 막힙니다.
 CREATE TABLE IF NOT EXISTS users (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -154,4 +154,49 @@ CREATE TABLE IF NOT EXISTS gallery_photos (
     KEY idx_gallery_photos_post (post_id, sort_order),
     CONSTRAINT fk_gallery_photos_post FOREIGN KEY (post_id) REFERENCES gallery_posts (id) ON DELETE CASCADE,
     CONSTRAINT fk_gallery_photos_image FOREIGN KEY (image_id) REFERENCES images (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 댓글·대댓글 (공지사항·프로젝트·갤러리 공통). target_type + target_id 로 게시글을 가리킵니다.
+-- parent_id 가 있으면 대댓글이며, 대댓글에는 다시 답글을 달 수 없습니다. (한 단계)
+-- 대댓글이 달린 댓글을 지우면 내용을 비우고 is_deleted = 1 로 남겨 '삭제된 댓글입니다.' 로 표시합니다.
+-- 게시글을 지우면 댓글·좋아요·스크랩도 함께 지웁니다. (services/interactions.js)
+CREATE TABLE IF NOT EXISTS comments (
+    id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    target_type ENUM('notice', 'project', 'gallery') NOT NULL,
+    target_id   INT UNSIGNED NOT NULL,
+    parent_id   INT UNSIGNED NULL,
+    author_id   INT UNSIGNED NULL,          -- 탈퇴하면 NULL ('탈퇴한 회원'으로 표시)
+    content     TEXT         NOT NULL,
+    is_deleted  TINYINT(1)   NOT NULL DEFAULT 0,
+    edited_at   DATETIME NULL,              -- 내용을 수정한 시각 ('수정됨' 표시)
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_comments_target (target_type, target_id, created_at),
+    KEY idx_comments_parent (parent_id),
+    KEY idx_comments_created (created_at),
+    CONSTRAINT fk_comments_parent FOREIGN KEY (parent_id) REFERENCES comments (id) ON DELETE CASCADE,
+    CONSTRAINT fk_comments_author FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 게시글 좋아요 (회원 1명당 게시글 1번)
+CREATE TABLE IF NOT EXISTS post_likes (
+    user_id     INT UNSIGNED NOT NULL,
+    target_type ENUM('notice', 'project', 'gallery') NOT NULL,
+    target_id   INT UNSIGNED NOT NULL,
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, target_type, target_id),
+    KEY idx_likes_target (target_type, target_id),
+    CONSTRAINT fk_likes_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 게시글 스크랩 (내 프로필의 '내 스크랩'에서 모아 봅니다)
+CREATE TABLE IF NOT EXISTS post_scraps (
+    user_id     INT UNSIGNED NOT NULL,
+    target_type ENUM('notice', 'project', 'gallery') NOT NULL,
+    target_id   INT UNSIGNED NOT NULL,
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, target_type, target_id),
+    KEY idx_scraps_target (target_type, target_id),
+    KEY idx_scraps_user (user_id, created_at),
+    CONSTRAINT fk_scraps_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
