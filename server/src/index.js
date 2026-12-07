@@ -19,6 +19,7 @@ import imagesRouter from './routes/images.js'
 import noticesRouter from './routes/notices.js'
 import galleryRouter from './routes/gallery.js'
 import attachmentsRouter from './routes/attachments.js'
+import { commentsRouter, postInteractions } from './routes/interactions.js'
 
 // 시작 시 JWT_SECRET 누락을 바로 알려줍니다.
 void env.jwt.secret
@@ -37,6 +38,11 @@ app.use('/api', authenticate)
 app.use('/api', requirePasswordChanged)
 app.get('/api/health', (req, res) => res.json({ ok: true }))
 app.use('/api/auth', authRouter)
+// 게시글 댓글·좋아요·스크랩 (/api/notices/:id/comments 등). 각 게시판 라우터보다 먼저 연결합니다.
+app.use('/api/notices/:id', postInteractions('notice'))
+app.use('/api/projects/:id', postInteractions('project'))
+app.use('/api/gallery/:id', postInteractions('gallery'))
+app.use('/api/comments', commentsRouter)
 app.use('/api/users', usersRouter)
 app.use('/api/members', membersRouter)
 app.use('/api/projects', projectsRouter)

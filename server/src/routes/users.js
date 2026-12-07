@@ -5,6 +5,7 @@ import { clearToken, requireAuth } from '../middleware/auth.js'
 import { findPublicUser } from '../services/users.js'
 import { fetchMember, PROJECT_SUMMARY_COLS } from '../services/members.js'
 import { withCategories } from '../services/categories.js'
+import { ACTIVITY_KINDS, listActivity } from '../services/interactions.js'
 import { badRequest, unauthorized } from '../utils/httpError.js'
 import * as v from '../utils/validate.js'
 
@@ -32,6 +33,12 @@ router.get('/me/profile', async (req, res) => {
     )
 
     res.json({ user, member, projects: projects.map(withCategories) })
+})
+
+/** 내 활동: 스크랩한 글 / 좋아요 표시한 글 / 댓글 단 글 (최근 순) */
+router.get('/me/activity', async (req, res) => {
+    const lists = await Promise.all(ACTIVITY_KINDS.map((kind) => listActivity(kind, req.user.id)))
+    res.json(Object.fromEntries(ACTIVITY_KINDS.map((kind, i) => [kind, lists[i]])))
 })
 
 /** 회원정보 수정 (이름) */

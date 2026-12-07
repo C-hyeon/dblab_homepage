@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { pool, withTransaction } from '../config/db.js'
 import { isAdmin, isMember, requireMember } from '../middleware/auth.js'
 import { imageIdFromUrl, imageUrl, releaseImage } from '../services/images.js'
+import { countColumns, removeTargetInteractions } from '../services/interactions.js'
 import { badRequest, forbidden, notFound } from '../utils/httpError.js'
 import * as v from '../utils/validate.js'
 
@@ -97,7 +98,8 @@ router.get('/', async (req, res) => {
     const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM gallery_posts p ${where}`, params)
     const [posts] = await pool.query(
         `SELECT p.id, p.title, p.view_count AS viewCount, p.created_at AS createdAt, u.name AS authorName,
-                (SELECT COUNT(*) FROM gallery_photos g WHERE g.post_id = p.id) AS photoCount
+                (SELECT COUNT(*) FROM gallery_photos g WHERE g.post_id = p.id) AS photoCount,
+                ${countColumns('gallery', 'p')}
            FROM gallery_posts p
            LEFT JOIN users u ON u.id = p.author_id
            ${where}
@@ -177,7 +179,10 @@ router.delete('/:id', requireMember, async (req, res) => {
     const existing = await loadPost(v.id(req.params.id))
     if (!permissions(req.user, existing).canDelete) throw forbidden('본인이 올린 글만 삭제할 수 있습니다.')
 
-    await pool.query('DELETE FROM gallery_posts WHERE id = ?', [existing.id])
+    await withTransaction(async (conn) => {
+        await conn.query('DELETE FROM gallery_posts WHERE id = ?', [existing.id])
+        await removeTargetInteractions('gallery', existing.id, conn)
+    })
     for (const p of existing.photos) await releaseImage(p.url)
     res.json({ ok: true })
 })

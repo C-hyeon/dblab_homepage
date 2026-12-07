@@ -1,6 +1,7 @@
 import { Router } from 'express'
-import { pool } from '../config/db.js'
+import { pool, withTransaction } from '../config/db.js'
 import { isAdmin, isMember, requireMember } from '../middleware/auth.js'
+import { countColumns, removeTargetInteractions } from '../services/interactions.js'
 import { forbidden, notFound } from '../utils/httpError.js'
 import * as v from '../utils/validate.js'
 
@@ -48,7 +49,7 @@ router.get('/', async (req, res) => {
 
     const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM notices n ${where}`, params)
     const [rows] = await pool.query(
-        `SELECT ${LIST_COLS}
+        `SELECT ${LIST_COLS}, ${countColumns('notice', 'n')}
            FROM notices n
            LEFT JOIN users u ON u.id = n.author_id
            ${where}
@@ -111,7 +112,10 @@ router.put('/:id', requireMember, async (req, res) => {
 
 router.delete('/:id', requireMember, async (req, res) => {
     const { id } = await loadOwned(v.id(req.params.id), req.user)
-    await pool.query('DELETE FROM notices WHERE id = ?', [id])
+    await withTransaction(async (conn) => {
+        await conn.query('DELETE FROM notices WHERE id = ?', [id])
+        await removeTargetInteractions('notice', id, conn)
+    })
     res.json({ ok: true })
 })
 

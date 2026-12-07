@@ -71,7 +71,7 @@ export async function authenticate(req, res, next) {
  * 권한 (users.role)
  * - admin   : 모든 정보 생성·수정·삭제 (마스터 관리자)
  * - member  : 랩원·졸업생. 본인 멤버 정보, 본인 프로젝트·게시글만 생성·수정·삭제
- * - visitor : 방문자. 읽기만 가능 (비로그인과 동일, 자기 계정 정보 관리만 가능)
+ * - visitor : 방문자. 게시글은 읽기만 가능 (댓글·좋아요·스크랩과 자기 계정 정보 관리는 가능)
  */
 export const ROLES = ['visitor', 'member', 'admin']
 

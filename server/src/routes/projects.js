@@ -5,6 +5,7 @@ import { badRequest, forbidden, notFound } from '../utils/httpError.js'
 import * as v from '../utils/validate.js'
 import { releaseImage } from '../services/images.js'
 import { CATEGORIES, withCategories } from '../services/categories.js'
+import { countColumns, removeTargetInteractions } from '../services/interactions.js'
 import { MAX_ATTACHMENTS, listProjectAttachments, removeFiles } from '../services/attachments.js'
 
 const router = Router()
@@ -182,7 +183,7 @@ router.get('/', async (req, res) => {
 
     const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM projects p ${whereSql}`, params)
     const [items] = await pool.query(
-        `SELECT ${LIST_COLS} FROM projects p ${whereSql}
+        `SELECT ${LIST_COLS}, ${countColumns('project', 'p')} FROM projects p ${whereSql}
           ORDER BY COALESCE(p.start_date, DATE(p.created_at)) DESC, p.id DESC
           LIMIT ? OFFSET ?`,
         [...params, limit, (page - 1) * limit],
@@ -244,7 +245,10 @@ router.delete('/:id', requireMember, async (req, res) => {
 
     // 첨부파일 정보는 ON DELETE CASCADE 로 함께 지워지므로, 실제 파일만 따로 삭제합니다.
     const [files] = await pool.query('SELECT stored_name AS storedName FROM attachments WHERE project_id = ?', [existing.id])
-    await pool.query('DELETE FROM projects WHERE id = ?', [existing.id])
+    await withTransaction(async (conn) => {
+        await conn.query('DELETE FROM projects WHERE id = ?', [existing.id])
+        await removeTargetInteractions('project', existing.id, conn)
+    })
     await removeFiles(files.map((f) => f.storedName))
     await releaseImage(existing.thumbnail)
     res.json({ ok: true })
