@@ -6,6 +6,7 @@ import { DEFAULT_PHOTO, categoryLabels, formatDate, formatPeriod, mainCategory }
 import { ROLE_LABEL } from '../constants/roles'
 import CategoryIcon from '../components/CategoryIcon'
 import MemberEditModal from '../components/MemberEditModal'
+import MyActivity from '../components/MyActivity'
 import useAuth from '../hooks/useAuth'
 import useTitle from '../hooks/useTitle'
 import '../styles/profile.scss'
@@ -121,6 +122,8 @@ export default function Profile() {
                     </ul>
                 )}
             </article>
+
+            <MyActivity />
 
             <MemberEditModal
                 open={editing}

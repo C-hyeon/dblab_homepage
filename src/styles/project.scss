@@ -216,12 +216,8 @@
         gap: 8px;
     }
 
-    &_views {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        margin-left: auto;
-    }
+    // 조회·좋아요·댓글 수
+    &_stats { margin-left: auto; }
 
 }
 
@@ -303,6 +299,9 @@
             svg { color: $accent; font-size: 0.9em; }
         }
     }
+
+    // 좋아요·스크랩 + 댓글 (본문 아래)
+    &_interactions { margin-top: 40px; }
 
     &_side {
         position: sticky;

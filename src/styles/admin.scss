@@ -90,6 +90,33 @@
         small { color: #999; font-size: 0.75rem; }
     }
 
+    // 댓글 관리
+    &_filter {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+
+        input { width: 180px; }
+    }
+
+    &_ellipsis {
+        max-width: 220px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &_comment-text { max-width: 360px; color: $text-sub; }
+
+    &_reply {
+        margin-right: 6px;
+        padding: 0 6px;
+        border-radius: 4px;
+        background: #f1f4f7;
+        color: $muted;
+        font-size: 0.72rem;
+    }
+
     &_cell-actions {
         text-align: right !important;
         .ui-icon-btn + .ui-icon-btn { margin-left: 6px; }
@@ -98,4 +125,5 @@
 
 @media (max-width: 640px) {
     .admin_panel-head { flex-direction: column; align-items: flex-start; }
+    .admin_filter { width: 100%; input { flex: 1; width: auto; min-width: 0; } }
 }

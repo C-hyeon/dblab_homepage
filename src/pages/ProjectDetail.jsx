@@ -5,6 +5,8 @@ import { api } from '../api/client'
 import { CATEGORY_LABEL, DEFAULT_PHOTO, formatDate, formatPeriod, splitTags } from '../constants/project'
 import { attachmentUrl, formatSize } from '../constants/attachments'
 import CategoryIcon from '../components/CategoryIcon'
+import Comments from '../components/Comments'
+import PostReactions from '../components/PostReactions'
 import FileIcon from '../components/FileIcon'
 import useTitle from '../hooks/useTitle'
 import useAuth from '../hooks/useAuth'
@@ -117,6 +119,11 @@ export default function ProjectDetail() {
                             </ul>
                         </section>
                     )}
+
+                    <div className="project_interactions">
+                        <PostReactions type="project" postId={project.id} />
+                        <Comments type="project" postId={project.id} />
+                    </div>
                 </div>
 
                 <aside className="project_side">

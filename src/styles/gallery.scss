@@ -149,6 +149,8 @@
         font-size: 0.82rem;
         color: #888;
     }
+
+    &_stats { margin-left: auto; }
 }
 
 /* ---------- 상세 ---------- */
@@ -213,6 +215,10 @@
         padding-top: 20px;
         border-top: 1px solid $border;
     }
+
+    // 좋아요·스크랩 → 목록/수정/삭제 → 댓글
+    .reactions { margin: 40px 0 0; }
+    .comments { margin-top: 24px; }
 }
 
 /* ---------- 크게 보기 ---------- */

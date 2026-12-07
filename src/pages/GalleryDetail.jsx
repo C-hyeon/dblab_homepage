@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FaEye, FaImages } from 'react-icons/fa'
 import { api } from '../api/client'
 import { formatDate } from '../constants/project'
+import Comments from '../components/Comments'
 import Lightbox from '../components/Lightbox'
+import PostReactions from '../components/PostReactions'
 import useAuth from '../hooks/useAuth'
 import useTitle from '../hooks/useTitle'
 import '../styles/gallery.scss'
@@ -78,6 +80,8 @@ export default function GalleryDetail() {
                 ))}
             </ul>
 
+            <PostReactions type="gallery" postId={post.id} />
+
             <div className="gallery-detail_actions">
                 <Link to="/gallery" className="ui-btn ui-btn--ghost">목록</Link>
                 {post.canEdit && <Link to={`/gallery/${post.id}/edit`} className="ui-btn">수정</Link>}
@@ -87,6 +91,8 @@ export default function GalleryDetail() {
                     </button>
                 )}
             </div>
+
+            <Comments type="gallery" postId={post.id} />
 
             <Lightbox photos={post.photos} index={viewing} onIndexChange={setViewing} onClose={closeViewer} title={post.title} />
         </article>

@@ -4,6 +4,7 @@ import { FaPen, FaPlus, FaTrash } from 'react-icons/fa'
 import { api } from '../api/client'
 import { DEFAULT_PHOTO, formatDate } from '../constants/project'
 import { ROLES } from '../constants/roles'
+import AdminComments from '../components/AdminComments'
 import MemberEditModal from '../components/MemberEditModal'
 import useAuth from '../hooks/useAuth'
 import useTitle from '../hooks/useTitle'
@@ -12,16 +13,18 @@ import '../styles/admin.scss'
 const TABS = [
     { key: 'users', label: '회원 관리' },
     { key: 'members', label: '멤버 관리' },
+    { key: 'comments', label: '댓글 관리' },
 ]
 
 export default function Admin() {
     useTitle('ADMIN | DATABASE LAB')
     const { user: me, refresh: refreshMe } = useAuth()
     const [params, setParams] = useSearchParams()
-    const tab = params.get('tab') === 'members' ? 'members' : 'users'
+    const tab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'users'
 
     const [users, setUsers] = useState([])
     const [members, setMembers] = useState([])
+    const [commentTotal, setCommentTotal] = useState(null)
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
     const [editing, setEditing] = useState(null) // member 객체, {} = 새 멤버
@@ -36,9 +39,16 @@ export default function Admin() {
         }
     }, [])
 
+    const loadCommentTotal = useCallback(() => {
+        api('/admin/comments?limit=1').then((r) => setCommentTotal(r.total)).catch(() => {})
+    }, [])
+
     useEffect(() => {
         load()
-    }, [load])
+        loadCommentTotal()
+    }, [load, loadCommentTotal])
+
+    const counts = { users: users.length, members: members.length, comments: commentTotal ?? '' }
 
     /** 공통 실행 래퍼: 성공 시 목록 갱신 + 알림, 실패 시 에러 표시 */
     async function act(fn, message) {
@@ -90,7 +100,7 @@ export default function Admin() {
                         onClick={() => setParams({ tab: t.key })}
                     >
                         {t.label}
-                        <span className="admin_tab-count">{t.key === 'users' ? users.length : members.length}</span>
+                        <span className="admin_tab-count">{counts[t.key]}</span>
                     </button>
                 ))}
             </div>
@@ -98,7 +108,9 @@ export default function Admin() {
             {error && <p className="ui-error admin_alert">{error}</p>}
             {notice && <p className="ui-success admin_alert">{notice}</p>}
 
-            {tab === 'users' ? (
+            {tab === 'comments' ? (
+                <AdminComments onChange={loadCommentTotal} />
+            ) : tab === 'users' ? (
                 <div className="ui-panel admin_panel">
                     <ul className="admin_roles">
                         {ROLES.map((r) => (

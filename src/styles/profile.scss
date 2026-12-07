@@ -96,6 +96,60 @@
         flex-shrink: 0;
     }
 
+    // 내 활동 (스크랩 / 댓글 단 글 / 좋아요 표시한 글)
+    &_tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+
+        svg { font-size: 0.8em; }
+    }
+
+    &_tab-count { font-size: 0.75rem; opacity: .75; }
+
+    &_posts {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 4px;
+            border-bottom: 1px solid $border;
+
+            &:last-child { border-bottom: 0; }
+        }
+
+        .ui-badge { flex-shrink: 0; min-width: 64px; justify-content: center; }
+        .ui-icon-btn { flex-shrink: 0; width: 28px; height: 28px; }
+    }
+
+    &_posts-title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: $text;
+        text-decoration: none;
+
+        &:hover { color: $accent; text-decoration: underline; }
+    }
+
+    &_posts-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+        color: $accent;
+        font-size: 0.82rem;
+    }
+
+    &_posts-date { flex-shrink: 0; color: #999; font-size: 0.82rem; }
+
     &_projects-text {
         display: flex;
         flex-direction: column;

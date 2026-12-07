@@ -4,6 +4,7 @@ import { FaCamera, FaImages, FaPlus, FaSearch } from 'react-icons/fa'
 import { api, toQuery } from '../api/client'
 import { formatDate } from '../constants/project'
 import Pagination from '../components/Pagination'
+import PostStats from '../components/PostStats'
 import useAuth from '../hooks/useAuth'
 import useTitle from '../hooks/useTitle'
 import '../styles/gallery.scss'
@@ -103,6 +104,7 @@ export default function Gallery() {
                                         <p className="gallery_meta">
                                             <span>{formatDate(p.createdAt)}</span>
                                             {p.authorName && <span>{p.authorName}</span>}
+                                            <PostStats className="gallery_stats" likeCount={p.likeCount} commentCount={p.commentCount} />
                                         </p>
                                     </div>
                                 </Link>

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { FaEye, FaPlus, FaSearch, FaTimes } from 'react-icons/fa'
+import { FaPlus, FaSearch, FaTimes } from 'react-icons/fa'
 import { api, toQuery } from '../api/client'
 import { CATEGORIES, CATEGORY_LABEL, STATUSES, mainCategory, formatPeriod, projectStatus, splitTags } from '../constants/project'
 import CategoryIcon from '../components/CategoryIcon'
 import Pagination from '../components/Pagination'
+import PostStats from '../components/PostStats'
 import useAuth from '../hooks/useAuth'
 import useTitle from '../hooks/useTitle'
 import '../styles/project.scss'
@@ -188,7 +189,7 @@ function ProjectCard({ project: p }) {
                     <span className="board_members">{p.members.map((m) => m.name).join(', ') || '참여 멤버 없음'}</span>
                     <span className="board_info">
                         {formatPeriod(p.startDate, p.endDate)}
-                        <span className="board_views"><FaEye aria-hidden="true" /> {p.viewCount}</span>
+                        <PostStats className="board_stats" viewCount={p.viewCount} likeCount={p.likeCount} commentCount={p.commentCount} />
                     </span>
                 </div>
             </div>

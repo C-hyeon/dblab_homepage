@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FaChevronDown, FaChevronUp, FaEye, FaThumbtack } from 'react-icons/fa'
 import { api } from '../api/client'
 import { formatDate } from '../constants/project'
+import Comments from '../components/Comments'
+import PostReactions from '../components/PostReactions'
 import useAuth from '../hooks/useAuth'
 import useTitle from '../hooks/useTitle'
 import '../styles/notice.scss'
@@ -68,7 +70,10 @@ export default function NoticeDetail() {
 
             <div className="notice_content">{notice.content}</div>
 
-            <nav className="notice_pager" aria-label="이전/다음 글">
+            <PostReactions type="notice" postId={notice.id} />
+            <Comments type="notice" postId={notice.id} />
+
+            <nav className="notice_pager notice_pager--after-comments" aria-label="이전/다음 글">
                 <div>
                     <span className="notice_pager-label"><FaChevronUp aria-hidden="true" /> 다음 글</span>
                     {next ? <Link to={`/notices/${next.id}`}>{next.title}</Link> : <span className="notice_pager-none">다음 글이 없습니다.</span>}

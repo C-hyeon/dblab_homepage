@@ -67,6 +67,7 @@
     &_col-author { width: 110px; }
     &_col-date { width: 120px; }
     &_col-views { width: 70px; }
+    &_col-likes { width: 70px; }
 
     &_no { color: #999; }
     &_meta { color: #888; }
@@ -76,6 +77,7 @@
 
         a {
             display: block;
+            min-width: 0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -84,6 +86,25 @@
 
             &:hover { color: $accent; text-decoration: underline; }
         }
+    }
+
+    // 제목 + 댓글 수 (제목이 길면 제목만 말줄임)
+    &_title-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    &_comment-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        flex-shrink: 0;
+        color: $accent;
+        font-size: 0.8rem;
+        font-weight: 600;
+
+        svg { font-size: 0.85em; }
     }
 
     tr.is-pinned td.notice_title-cell a { font-weight: 600; color: $navy-2; }
@@ -176,6 +197,8 @@
         svg { font-size: 0.75em; }
     }
 
+    &_pager--after-comments { margin-top: 32px; }
+
     &_pager-none { color: #aaa; }
 
     &_actions {
@@ -194,7 +217,7 @@
 
     // 모바일: 번호·제목만 남기고 작성일/조회수는 제목 아래 한 줄로
     .notice_table {
-        col.notice_col-author, col.notice_col-date, col.notice_col-views { width: 0; }
+        col.notice_col-author, col.notice_col-date, col.notice_col-views, col.notice_col-likes { width: 0; }
         th:nth-child(n+3), td.notice_meta { display: none; }
         .notice_col-no { width: 64px; }
     }

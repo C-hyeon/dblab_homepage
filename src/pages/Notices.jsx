@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { FaPen, FaSearch, FaThumbtack } from 'react-icons/fa'
+import { FaPen, FaRegComment, FaSearch, FaThumbtack } from 'react-icons/fa'
 import { api, toQuery } from '../api/client'
 import { formatDate } from '../constants/project'
 import Pagination from '../components/Pagination'
@@ -82,6 +82,7 @@ export default function Notices() {
                             <col className="notice_col-author" />
                             <col className="notice_col-date" />
                             <col className="notice_col-views" />
+                            <col className="notice_col-likes" />
                         </colgroup>
                         <thead>
                             <tr>
@@ -90,12 +91,13 @@ export default function Notices() {
                                 <th scope="col">작성자</th>
                                 <th scope="col">작성일</th>
                                 <th scope="col">조회</th>
+                                <th scope="col">좋아요</th>
                             </tr>
                         </thead>
                         <tbody>
                             {result.items.length === 0 && (
                                 <tr>
-                                    <td colSpan={5} className="notice_empty">
+                                    <td colSpan={6} className="notice_empty">
                                         {q ? '검색 결과가 없습니다.' : '등록된 공지사항이 없습니다.'}
                                     </td>
                                 </tr>
@@ -108,14 +110,24 @@ export default function Notices() {
                                             : result.total - (result.page - 1) * LIMIT - i}
                                     </td>
                                     <td className="notice_title-cell">
-                                        <Link to={`/notices/${n.id}`}>{n.title}</Link>
+                                        <div className="notice_title-line">
+                                            <Link to={`/notices/${n.id}`}>{n.title}</Link>
+                                            {n.commentCount > 0 && (
+                                                <span className="notice_comment-count" title={`댓글 ${n.commentCount}개`}>
+                                                    <FaRegComment aria-hidden="true" />
+                                                    <span className="ui-visually-hidden">댓글 </span>
+                                                    {n.commentCount}
+                                                </span>
+                                            )}
+                                        </div>
                                         <span className="notice_mobile-meta">
-                                            {formatDate(n.createdAt)} · 조회 {n.viewCount}
+                                            {formatDate(n.createdAt)} · 조회 {n.viewCount} · 좋아요 {n.likeCount}
                                         </span>
                                     </td>
                                     <td className="notice_meta">{n.authorName ?? '-'}</td>
                                     <td className="notice_meta">{formatDate(n.createdAt)}</td>
                                     <td className="notice_meta">{n.viewCount}</td>
+                                    <td className="notice_meta">{n.likeCount}</td>
                                 </tr>
                             ))}
                         </tbody>
