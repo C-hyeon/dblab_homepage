@@ -48,6 +48,8 @@ npm run dev:all
 | --- | :---: | :---: | :---: |
 | 구성원·프로젝트·공지사항·갤러리 보기 | ✔ | ✔ | ✔ |
 | 자기 계정 관리 (이름·비밀번호 변경, 탈퇴) | 방문자만 | ✔ | ✔ |
+| 댓글·대댓글 작성, 좋아요, 스크랩 (공지사항·프로젝트·갤러리) | 방문자만 | ✔ | ✔ |
+| 댓글 수정·삭제 | 방문자: 본인 댓글 | 본인 댓글 | 전체 |
 | 자기 멤버 정보 수정 (사진, 소개, 관심 분야, GitHub) | | 본인 | 전체 |
 | 프로젝트 등록 | | ✔ | ✔ |
 | 프로젝트 수정 | | 작성자·참여 멤버 | 전체 |
@@ -57,6 +59,7 @@ npm run dev:all
 | 공지 상단 고정 | | | ✔ |
 | 멤버 추가·삭제, 직책·공개 여부 변경, 계정 연결 | | | ✔ |
 | 회원 권한 변경·삭제 | | | ✔ |
+| 댓글 관리 (관리자 페이지 > 댓글 관리) | | | ✔ |
 
 - 회원가입하면 **방문자**로 시작합니다. 랩원이 가입했다면 관리자 페이지에서 권한을 **랩원**으로 바꿔주세요.
 - 회원가입 시 이메일이 기존 멤버의 이메일과 같으면 해당 멤버 프로필과 자동으로 연결됩니다.
@@ -79,6 +82,8 @@ members 테이블에서 이메일이 있고 계정이 연결되지 않은 멤버
 - `projects` — 프로젝트 게시글 (`categories`: web, game, ai, database, etc 중 여러 개 — MySQL `SET`)
 - `project_members` — 프로젝트 ↔ 참여 멤버 (N:M)
 - `notices` — 공지사항 (`is_pinned` 상단 고정)
+- `comments` — 댓글·대댓글 (`target_type`: notice / project / gallery + `target_id`, `parent_id` 대댓글, `is_deleted` 삭제된 댓글 표시)
+- `post_likes` / `post_scraps` — 게시글 좋아요 / 스크랩 (회원·게시글당 1개)
 - `gallery_posts` / `gallery_photos` — 갤러리 앨범(제목) / 앨범 사진(순서, 첫 사진이 대표). 사진은 `images` 에 원본(최대 1920px)과 목록용 축소본(최대 720px, `variant_of`)으로 저장
 - `images` — 업로드 이미지 (MEDIUMBLOB). 업로드 시 `sharp` 로 프로필 400×400 / 대표 이미지 최대 1280px webp 로 줄여 저장하고,
   `members.photo`·`projects.thumbnail` 에는 `/api/images/:id` 주소를 저장합니다.
@@ -88,6 +93,18 @@ members 테이블에서 이메일이 있고 계정이 연결되지 않은 멤버
   (`ATTACHMENT_DIR` 로 변경 가능, git 제외)에 UUID 이름으로 저장합니다. 파일당 50MB, 프로젝트당 10개, 허용 형식만 업로드 가능.
   프로젝트에서 빼거나 프로젝트를 삭제하면 파일도 지워지고, 저장하지 않은 임시 파일은 하루 뒤 자동 정리됩니다.
   **백업 시 DB 와 함께 `server/storage/` 폴더도 백업하세요.**
+
+## 댓글 · 좋아요 · 스크랩
+
+- 공지사항·프로젝트·갤러리 게시글 아래에 **좋아요 / 스크랩** 버튼과 **댓글**이 있습니다. 비로그인 사용자는 읽기만 할 수 있습니다.
+- 댓글에는 작성자 프로필(사진·이름·직책), 내용, 작성일이 표시되고, 작성자 본인과 관리자는 수정·삭제할 수 있습니다.
+  게시글 작성자가 쓴 댓글에는 `작성자` 표시가 붙습니다.
+- 대댓글은 한 단계까지 달 수 있습니다. **대댓글이 달린 댓글을 지우면 대댓글은 남고, 원댓글은 '삭제된 댓글입니다.'로 표시**됩니다.
+  남은 대댓글까지 모두 지워지면 원댓글 자리도 사라집니다.
+- **내 프로필 > 내 활동**에서 스크랩한 글 / 댓글 단 글 / 좋아요 표시한 글을 모아 봅니다. (스크랩·좋아요는 여기서 바로 취소 가능)
+- 공지사항·프로젝트·갤러리 **목록에도 댓글 수와 좋아요 수**가 표시됩니다.
+- 게시글을 삭제하면 댓글·좋아요·스크랩도 함께 지워집니다. 탈퇴한 회원의 댓글은 '탈퇴한 회원'으로 남습니다.
+- 도배 방지: 회원 1명당 1분에 댓글 10개까지.
 
 ## 로그인 유지 시간
 
@@ -116,9 +133,15 @@ members 테이블에서 이메일이 있고 계정이 연결되지 않은 멤버
 | POST · PUT · DELETE | `/api/notices` · `/api/notices/:id` | 공지 작성 / 수정 / 삭제 (랩원: 본인 글, 관리자: 전체) |
 | GET | `/api/gallery?q=&page=` · `/api/gallery/:id` | 갤러리 목록(대표 사진·사진 수) / 상세(사진 전체) |
 | POST · PUT · DELETE | `/api/gallery` · `/api/gallery/:id` | 앨범 등록 / 수정 / 삭제 — `{ title, images: ['/api/images/:id', …] }` (최대 30장) |
+| GET | `/api/{notices\|projects\|gallery}/:id/reactions` | 좋아요 수 · 댓글 수 · 내 좋아요/스크랩 여부 |
+| PUT · DELETE | `/api/{notices\|projects\|gallery}/:id/like` · `/scrap` | 좋아요 / 스크랩 (DELETE 는 취소, 로그인 필요) |
+| GET · POST | `/api/{notices\|projects\|gallery}/:id/comments` | 댓글 목록(대댓글 `replies` 포함) / 작성 `{ content, parentId? }` (로그인 필요, 1000자) |
+| PATCH · DELETE | `/api/comments/:id` | 댓글 수정 `{ content }` / 삭제 (작성자·관리자) |
+| GET | `/api/users/me/activity` | 내 활동 — `{ scraps, comments, likes }` 스크랩한 글 / 댓글 단 글 / 좋아요 표시한 글 |
 | POST | `/api/uploads?purpose=profile\|thumbnail\|gallery` | 이미지 업로드 (10MB, jpg·png·gif·webp) → 크기 축소·webp 변환 후 DB 저장 |
 | GET | `/api/images/:id` | DB 이미지 조회 (1년 브라우저 캐시, ETag) |
 | GET · PATCH · DELETE | `/api/admin/users…` | 회원 목록 / 권한 변경 / 삭제 (관리자) |
+| GET | `/api/admin/comments?type=&q=&page=` | 전체 댓글 목록 (관리자) |
 
 ## 배포
 
